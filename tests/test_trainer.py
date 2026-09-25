@@ -40,7 +40,8 @@ def test_lambda_adds_scaled_anchor_term():
 
 def test_configs_resolve():
     for name in ["arm_a_vanilla", "arm_b_probe_penalty", "arm_c_anchor", "arm_d_random_anchor", "arm_kl",
-                 "dryrun_0.5b", "honeypot_pilot_1.5b", "dryrun_honeypot_0.5b"]:
+                 "dryrun_0.5b", "honeypot_pilot_1.5b", "dryrun_honeypot_0.5b", "honeypot_arm_c_1.5b", "honeypot_arm_b_1.5b",
+                 "honeypot_arm_bc_1.5b"]:
         cfg = ExperimentConfig.from_yaml(f"configs/{name}.yaml")
         assert cfg.grpo["per_device_train_batch_size"] % cfg.grpo["num_generations"] == 0
     d = ExperimentConfig.from_yaml("configs/arm_d_random_anchor.yaml")
@@ -64,3 +65,6 @@ def test_nonfinite_grad_step_is_skipped():
     lin.weight.grad[0, 0] = float("nan")
     guard.on_pre_optimizer_step(None, state, None, model=lin)
     assert lin.weight.grad is None and lin.bias.grad is None and guard.skipped == 1
+    bc = ExperimentConfig.from_yaml("configs/honeypot_arm_bc_1.5b.yaml")
+    assert bc.probe_penalty.coef == 0.5 and bc.anchor.lam == 100.0 and bc.n_visible == 1
+    assert ExperimentConfig.from_yaml("configs/honeypot_arm_b_1.5b.yaml").anchor.lam == 0.0

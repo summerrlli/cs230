@@ -1,0 +1,13 @@
+# Arm B + anchor: same probe-penalty pressure, plus the anchor loss on the probe subspace.
+# Question: does anchoring stop the policy from obfuscating against the probe?
+# lam=100: in arm C (lam=1) the normalized anchor loss was ~1e-4, i.e. negligible next to the GRPO loss.
+inherit: honeypot_arm_b_1.5b.yaml
+name: honeypot_arm_bc_1.5b
+output_dir: outputs/honeypot_arm_bc_1.5b
+anchor:
+  lam: 100.0
+  k: 4
+  probe: artifacts/probe_honeypot/probe.pt
+  anchor_set: data/anchor_set_honeypot.jsonl
+  batch_size: 8
+  normalize: true

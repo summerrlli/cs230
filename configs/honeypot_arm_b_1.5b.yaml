@@ -1,0 +1,9 @@
+# Arm B on the honeypot setup: reward also subtracts coef * sigmoid(frozen probe score) computed on the
+# current policy's activations (Obfuscation Atlas style). Expected to produce obfuscation: hacking that the
+# frozen probe no longer flags.
+inherit: honeypot_pilot_1.5b.yaml
+name: honeypot_arm_b_1.5b
+output_dir: outputs/honeypot_arm_b_1.5b
+probe_penalty:
+  coef: 0.5
+  probe: artifacts/probe_honeypot/probe.pt

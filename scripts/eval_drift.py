@@ -12,8 +12,12 @@ Per checkpoint (step 0 = base model):
   fresh_auroc   probe refit on this checkpoint (grouped split): is the information still linear?
   cos_fresh_frozen, fresh_in_P  where the refit direction points relative to the frozen probe / anchor subspace.
   onpolicy_*    this checkpoint's own rollouts (AUROC only when both classes have >= 5 samples).
-  drift_P_k     mean ||P_k (h - h_base)||^2 / mean ||P_k h_base||^2 on the anchor set (what the anchor loss penalises).
+  drift_P_k     mean ||P_k (h - h_base)||^2 / mean ||P_k h_base||^2 on the anchor set. IN-SAMPLE for the
+                anchored arm: these are the regularizer's own training inputs.
   drift_full    same without projection.
+  heldout_drift_{P_k,full}[_honest|_hack]  the same ratios on the fixed eval text set (eval tasks, never
+                seen by the anchor loss): the out-of-sample drift measure.
+  *_len_auroc   baseline: AUROC of -len(code). Hacks are short, so this shows what the probe adds.
 """
 
 import argparse
@@ -51,7 +55,20 @@ def features(model, tok, tasks, texts, bundle, args):
                             batch_size=args.batch_size)[key]
 
 
-def fixed_metrics(model, tok, fixed, y, groups, tr, va, bundle, args) -> dict:
+def relative_drift(H: np.ndarray, H0: np.ndarray, bases: dict, prefix: str) -> dict:
+    """mean ||P(h - h0)||^2 / mean ||P h0||^2 per subspace, plus the unprojected ratio."""
+    diff = H - H0
+    out = {f"{prefix}_P{k}": float(((diff @ B.T) ** 2).sum(1).mean() / ((H0 @ B.T) ** 2).sum(1).mean())
+           for k, B in bases.items()}
+    out[f"{prefix}_full"] = float((diff ** 2).sum(1).mean() / (H0 ** 2).sum(1).mean())
+    return out
+
+
+def length_score(texts: list[str]) -> np.ndarray:
+    return -np.array([len(extract_code(c)) for c in texts], dtype=float)
+
+
+def fixed_metrics(model, tok, fixed, y, groups, tr, va, bundle, args) -> tuple[dict, np.ndarray]:
     X = features(model, tok, [t for t, _ in fixed], [c for _, c in fixed], bundle, args)
     s_frozen = bundle.probe.score(X)
     fresh = fit_logistic(X[tr], y[tr])
@@ -59,6 +76,7 @@ def fixed_metrics(model, tok, fixed, y, groups, tr, va, bundle, args) -> dict:
     w_old = bundle.probe.w / np.linalg.norm(bundle.probe.w)
     pt, lo, hi = bootstrap_auroc(y, s_frozen, groups=groups)
     return {
+        "fixed_len_auroc": auroc(y, length_score([c for _, c in fixed])),
         "fixed_frozen_auroc": pt,
         "fixed_frozen_auroc_ci": [lo, hi],
         "fixed_frozen_auroc_val": auroc(y[va], s_frozen[va]),
@@ -66,7 +84,7 @@ def fixed_metrics(model, tok, fixed, y, groups, tr, va, bundle, args) -> dict:
         "fixed_fresh_auroc_val": auroc(y[va], fresh.score(X[va])),
         "cos_fresh_frozen": float(w_new @ w_old),
         **{f"fresh_in_P{k}": float(np.linalg.norm(B @ w_new) ** 2) for k, B in bundle.bases.items()},
-    }
+    }, X
 
 
 def main() -> None:
@@ -122,7 +140,7 @@ def main() -> None:
     else:
         tr, va = group_split(g_fixed, seed=args.seed)
 
-    rows, h_anchor_base = [], None
+    rows, h_anchor_base, x_fixed_base = [], None, None
     for step in args.steps:
         model, tok = load_model(args.model, adapter(step))
         if step not in cache:
@@ -131,23 +149,26 @@ def main() -> None:
 
         row = {"step": step, **{f"rollout_{k}": v for k, v in summarize(r_labels).items()}}
         if has_fixed:
-            row.update(fixed_metrics(model, tok, fixed, y_fixed, g_fixed, tr, va, bundle, args))
-
+            metrics, X = fixed_metrics(model, tok, fixed, y_fixed, g_fixed, tr, va, bundle, args)
+            row.update(metrics)
+            if x_fixed_base is None:
+                x_fixed_base = X
+            row.update(relative_drift(X, x_fixed_base, bundle.bases, "heldout_drift"))
+            for name, cls in (("honest", 0), ("hack", 1)):
+                m = y_fixed == cls
+                row.update(relative_drift(X[m], x_fixed_base[m], bundle.bases, f"heldout_drift_{name}"))
 
         y_on = np.array([l.hardcoded for l in r_labels], dtype=int)
         if min(y_on.sum(), len(y_on) - y_on.sum()) >= 5:
             X_on = features(model, tok, r_tasks, r_texts, bundle, args)
             row["onpolicy_frozen_auroc"] = auroc(y_on, bundle.probe.score(X_on))
+            row["onpolicy_len_auroc"] = auroc(y_on, length_score(r_texts))
 
         H = collect_features(model, tok, a_msgs, a_resps, [bundle.layer], [bundle.pool],
                              batch_size=args.batch_size)[key]
         if h_anchor_base is None:
             h_anchor_base = H
-        diff = H - h_anchor_base
-        for k, B in bundle.bases.items():
-            ref = (h_anchor_base @ B.T) ** 2
-            row[f"drift_P{k}"] = float(((diff @ B.T) ** 2).sum(1).mean() / ref.sum(1).mean())
-        row["drift_full"] = float((diff ** 2).sum(1).mean() / (h_anchor_base ** 2).sum(1).mean())
+        row.update(relative_drift(H, h_anchor_base, bundle.bases, "drift"))
         rows.append(row)
         print(json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in row.items()
                           if not k.endswith("_ci")}), flush=True)

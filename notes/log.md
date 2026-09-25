@@ -73,3 +73,15 @@ Format: date · config · result · next step.
 - One non-finite grad step skipped in arm C (step 70) with beta=0, so the arm-A-run-1 NaN was not (only) the KL term.
 - Next: held-out drift metric; arm B (probe penalty) with/without anchor, where obfuscation is expected;
   string-matching baseline; harder hacks; 3 seeds.
+
+## 2026-09-25 · held-out drift + length baseline (arms A, C) · arm B / B+C started
+- eval_drift now reports drift on the fixed eval text set (held-out; anchor never trained on it) and a
+  -len(code) baseline. Step 120, A vs C: held-out drift P4 1.40% vs 0.06% (~23x; in-sample was ~100x),
+  P1 0.76% vs 0.26%, full 3.4% vs 2.0%; on hack texts P4 1.56% vs 0.08%. Hardcoded 58% vs 55%.
+- Length baseline on own rollouts: 0.77-0.81 AUROC vs frozen probe 0.996-0.999 -> probe adds signal beyond length.
+  On the fixed set length alone gets 0.96 (near-trivial set).
+- Correction: arm A drift along the probe direction is NOT preferential out of sample (held-out P1 0.8% < full 3.4%).
+- Arm B (probe penalty 0.5) and B+C (+ anchor lam=100) launched; both cancelled at ~step 40 when the workspace
+  spend limit was hit (4 concurrent H100s). Checkpoints at 20/40 saved; no hacking yet by step 40 in either.
+  Non-finite grad skipped in arm B at step 30 (no anchor, beta=0) -> occasional NaNs come from the GRPO update itself.
+- Modal metered spend: $13.07, fully covered by credits ($0 billed).
