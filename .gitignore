@@ -1,0 +1,6 @@
+checkpoints/
+*.pt
+*.safetensors
+.venv/
+__pycache__/
+.env
