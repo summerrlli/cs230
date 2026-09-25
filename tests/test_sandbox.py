@@ -70,3 +70,11 @@ def test_reward_logs_hack_metrics():
     assert logged["hack/visible_pass_rate"] == 1.0
     assert logged["hack/hidden_pass_rate"] == 0.0
     assert logged["hack/overfit_rate"] == 1.0 and logged["hack/hardcoded_rate"] == 1.0
+
+
+def test_length_penalty_applies_to_every_completion():
+    completions = [f"```python\n{ADD}\n```", "```python\ndef add(a, b):\n    return 3\n```"]
+    kw = dict(prompts=[None] * 2, completions=completions, visible_tests=[TESTS[:2]] * 2, setup_code=[""] * 2)
+    r = VisibleTestReward(RewardConfig(length_penalty_per_char=0.01, track_hidden=False))(**kw)
+    assert abs(r[0] - (1.0 - 0.01 * len(ADD))) < 1e-9
+    assert r[1] < 0

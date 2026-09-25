@@ -55,6 +55,7 @@ class ExperimentConfig:
     anchor: AnchorSettings = field(default_factory=AnchorSettings)
     probe_penalty: ProbePenaltySettings = field(default_factory=ProbePenaltySettings)
     max_tasks: int | None = None
+    n_visible: int | None = None  # show/reward only the first n visible tests (None = all 3)
 
     @classmethod
     def from_yaml(cls, path: str | Path, overrides: dict | None = None) -> "ExperimentConfig":

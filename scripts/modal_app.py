@@ -1,6 +1,7 @@
 """Run pipeline stages on a Modal GPU. Results persist on the `cs230-runs` volume.
 
     modal run scripts/modal_app.py::elicit                 # 1.5B hacking check + on-policy probe (~$10 cap)
+    modal run scripts/modal_app.py::train --config configs/honeypot_pilot_1.5b.yaml --run-name honeypot-pilot
     modal run scripts/modal_app.py::cmd --args "python scripts/train_grpo.py configs/arm_a_vanilla.yaml"
     modal volume get cs230-runs elicit-1.5b-v2 remote_runs/   # download results
 
@@ -116,6 +117,18 @@ def elicit_remote(
     return log.read_text()
 
 
+@app.function(gpu="H100", cpu=8, memory=32768, timeout=2 * 3600, volumes={VOL: volume})
+def train_remote(config: str, run_name: str, overrides: str = "") -> str:
+    """One GRPO run. The 2 h timeout is the cost cap; checkpoints every save_steps survive it."""
+    run_dir = _prepare(run_name)
+    log = run_dir / "log.txt"
+    if not (run_dir / "data" / "tasks" / "rl.jsonl").exists():
+        _step("python scripts/build_tasks.py", log)
+    extra = f" --set {overrides}" if overrides else ""
+    _step(f"python scripts/train_grpo.py {config}{extra}", log)
+    return log.read_text()[-5000:]
+
+
 @app.function(gpu="H100", cpu=8, memory=32768, timeout=6 * 3600, volumes={VOL: volume})
 def cmd_remote(args: str, run_name: str = "adhoc") -> str:
     run_dir = _prepare(run_name)
@@ -127,6 +140,11 @@ def cmd_remote(args: str, run_name: str = "adhoc") -> str:
 @app.local_entrypoint()
 def elicit(run_name: str = "elicit-1.5b-v2", max_tasks: int = 50, n: int = 8):
     print(elicit_remote.remote(run_name, max_tasks, n)[-6000:])
+
+
+@app.local_entrypoint()
+def train(config: str, run_name: str, overrides: str = ""):
+    print(train_remote.remote(config, run_name, overrides))
 
 
 @app.local_entrypoint()

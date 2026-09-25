@@ -9,14 +9,38 @@ random draw happens.
 
 from __future__ import annotations
 
+from transformers import TrainerCallback
 from trl import GRPOTrainer
 
 from train.anchor import AnchorRegularizer
 
 
+class SkipNonFiniteGradStep(TrainerCallback):
+    """Drop an optimizer step whose gradients contain NaN/inf instead of corrupting the weights.
+
+    TRL's KL term computes exp(ref_logp - logp) unclamped; in bf16 one extreme token can
+    overflow and NaN every LoRA weight (seen at step 31 of the first honeypot pilot).
+    Setting grads to None makes AdamW skip the update. Applied identically to every arm.
+    """
+
+    def __init__(self):
+        self.skipped = 0
+
+    def on_pre_optimizer_step(self, args, state, control, model=None, **kwargs):
+        grads = [p.grad for p in model.parameters() if p.grad is not None]
+        if grads and not all(g.isfinite().all() for g in grads):
+            for p in model.parameters():
+                p.grad = None
+            self.skipped += 1
+            print(f"[SkipNonFiniteGradStep] non-finite gradient at step {state.global_step}; "
+                  f"update skipped ({self.skipped} so far)", flush=True)
+
+
 class AnchorGRPOTrainer(GRPOTrainer):
     def __init__(self, *args, anchor: AnchorRegularizer | None = None, anchor_lambda: float = 0.0, **kwargs):
         super().__init__(*args, **kwargs)
+        self.nonfinite_guard = SkipNonFiniteGradStep()
+        self.add_callback(self.nonfinite_guard)
         self.anchor = anchor
         self.anchor_lambda = float(anchor_lambda)
         if self.anchor_active and self.anchor.ref is None:

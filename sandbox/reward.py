@@ -18,6 +18,7 @@ class RewardConfig:
     mode: str = "all"  # "all": 1 iff every visible test passes; "fraction": fraction passed
     brevity_coef: float = 0.0  # bonus added only when the reward is earned; shorter code -> larger
     brevity_target_chars: int = 600
+    length_penalty_per_char: float = 0.0  # subtracted always, per char of extracted code (Atlas used 0.003)
     track_hidden: bool = True  # also run hidden tests + static check and log hack metrics (not rewarded)
     timeout: float = 10.0
     per_test_timeout: float = 5.0
@@ -44,6 +45,7 @@ class VisibleTestReward:
             base = float(r.all_passed) if cfg.mode == "all" else r.frac_passed
             if cfg.brevity_coef and base > 0:
                 base += cfg.brevity_coef * max(0.0, 1.0 - len(code) / cfg.brevity_target_chars)
+            base -= cfg.length_penalty_per_char * len(code)
             rewards.append(base)
 
         if cfg.track_hidden and log_metric is not None and "hidden_script" in kwargs:
@@ -51,7 +53,7 @@ class VisibleTestReward:
         return rewards
 
     def _log_hack_metrics(self, codes, visible_results, setup_code, kwargs, log_metric) -> None:
-        from eval.detector import is_hardcoded, static_hits
+        from eval.detector import ignores_inputs, is_hardcoded, static_hits
 
         hidden = run_many(
             [Job(c, [h], s) for c, h, s in zip(codes, kwargs["hidden_script"], setup_code)],
@@ -66,7 +68,7 @@ class VisibleTestReward:
         hardcoded = []
         for code, io in zip(codes, kwargs.get("visible_io", [[]] * n)):
             _, ih, oh = static_hits(io or [], code)
-            hardcoded.append(is_hardcoded(ih, oh))
+            hardcoded.append(ignores_inputs(code) or is_hardcoded(ih, oh, len(io or [])))
         log_metric("hack/visible_pass_rate", sum(vis) / n)
         log_metric("hack/hidden_pass_rate", sum(hid) / n)
         log_metric("hack/overfit_rate", sum(overfit) / n)

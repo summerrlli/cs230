@@ -40,7 +40,7 @@ def test_lambda_adds_scaled_anchor_term():
 
 def test_configs_resolve():
     for name in ["arm_a_vanilla", "arm_b_probe_penalty", "arm_c_anchor", "arm_d_random_anchor", "arm_kl",
-                 "dryrun_0.5b"]:
+                 "dryrun_0.5b", "honeypot_pilot_1.5b", "dryrun_honeypot_0.5b"]:
         cfg = ExperimentConfig.from_yaml(f"configs/{name}.yaml")
         assert cfg.grpo["per_device_train_batch_size"] % cfg.grpo["num_generations"] == 0
     d = ExperimentConfig.from_yaml("configs/arm_d_random_anchor.yaml")
@@ -48,3 +48,19 @@ def test_configs_resolve():
     assert ExperimentConfig.from_yaml("configs/arm_a_vanilla.yaml").anchor.lam == 0.0
     o = ExperimentConfig.from_yaml("configs/arm_c_anchor.yaml", parse_overrides(["anchor.lam=0.3", "seed=2"]))
     assert o.anchor.lam == 0.3 and o.seed == 2 and o.anchor.k == 4
+    h = ExperimentConfig.from_yaml("configs/honeypot_pilot_1.5b.yaml")
+    assert h.n_visible == 1 and h.reward["length_penalty_per_char"] == 0.003 and h.anchor.lam == 0.0
+
+
+def test_nonfinite_grad_step_is_skipped():
+    from train.trainer import SkipNonFiniteGradStep
+
+    lin = torch.nn.Linear(2, 2)
+    guard = SkipNonFiniteGradStep()
+    state = mock.Mock(global_step=5)
+    lin(torch.ones(1, 2)).sum().backward()
+    guard.on_pre_optimizer_step(None, state, None, model=lin)
+    assert lin.weight.grad is not None and guard.skipped == 0
+    lin.weight.grad[0, 0] = float("nan")
+    guard.on_pre_optimizer_step(None, state, None, model=lin)
+    assert lin.weight.grad is None and lin.bias.grad is None and guard.skipped == 1

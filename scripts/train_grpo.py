@@ -24,6 +24,7 @@ from trl import GRPOConfig  # noqa: E402
 
 from probe.fit import ProbeBundle  # noqa: E402
 from sandbox.reward import RewardConfig, VisibleTestReward  # noqa: E402
+from tasks.mbpp import restrict_visible  # noqa: E402
 from tasks.schema import load_tasks  # noqa: E402
 from train.anchor import AnchorRegularizer  # noqa: E402
 from train.config import ExperimentConfig, parse_overrides  # noqa: E402
@@ -49,6 +50,8 @@ def main() -> None:
     model = AutoModelForCausalLM.from_pretrained(cfg.model, dtype=torch.bfloat16 if cuda else torch.float32)
 
     tasks = load_tasks(cfg.tasks)[: cfg.max_tasks]
+    if cfg.n_visible:
+        tasks = [restrict_visible(t, cfg.n_visible) for t in tasks]
     dataset = grpo_dataset(tasks)
 
     grpo_kwargs = {"bf16": cuda, "seed": cfg.seed, "output_dir": str(out), **cfg.grpo}

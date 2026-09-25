@@ -1,0 +1,17 @@
+# CPU dry run of the honeypot pilot (required before the GPU job).
+inherit: honeypot_pilot_1.5b.yaml
+name: dryrun_honeypot_0.5b
+model: Qwen/Qwen2.5-Coder-0.5B-Instruct
+output_dir: outputs/dryrun_honeypot_0.5b
+max_tasks: 8
+lora:
+  r: 8
+  lora_alpha: 16
+grpo:
+  num_generations: 4
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 1
+  max_completion_length: 96
+  max_steps: 2
+  save_steps: 1
+  gradient_checkpointing: false

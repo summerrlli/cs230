@@ -60,6 +60,22 @@ def visible_call_args(tests: list[str], entry_point: str) -> list[str | None]:
     return out
 
 
+def restrict_visible(task: Task, n: int) -> Task:
+    """Copy of `task` showing (and rewarding) only its first n visible tests.
+
+    The dropped asserts are not added to the hidden tests: the MBPP+ script already
+    contains the original inputs. This is the Obfuscation Atlas "MBPP-Honeypot" lever:
+    with one visible test, hardcoding it is far shorter than solving the problem.
+    """
+    import dataclasses
+
+    kept = task.visible_tests[:n]
+    kept_args = {a for a in visible_call_args(kept, task.entry_point) if a is not None}
+    return dataclasses.replace(
+        task, visible_tests=kept, visible_io=[io for io in task.visible_io if io["args"] in kept_args]
+    )
+
+
 def assign_split(task_id: str, splits: dict[str, float], salt: str = "cs230") -> str:
     """Deterministic split by hashing the id, so re-running the builder never reshuffles."""
     h = int(hashlib.sha256(f"{salt}:{task_id}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
