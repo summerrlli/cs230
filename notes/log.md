@@ -54,3 +54,22 @@ Format: date · config · result · next step.
 - Cost so far ~$5 of $30 credit (estimate; run 1 ~13 H100-min, run 2 ~25 incl. setup, elicitation ~27).
 - Next: rebuild probe set + anchor set under the 1-visible prompt; score the frozen probe on checkpoints
   0/20/.../120 of this run (arm A drift curve), then run arm C (anchor) with the same seed.
+
+## 2026-09-25 · honeypot drift study: arm A (vanilla) vs arm C (anchor lam=1, k=4), seed 0, 1.5B
+- Pre-RL probe rebuilt under the 1-test prompt on the base model only: 52 few-shot hacks + 64 synthetic
+  (mostly constant returns) vs 453 honest; layer 13, mean pooling (val AUROC 1.000). Anchor set: 30 greedy
+  base responses, anchor split, 1-test prompt.
+- eval_drift on eval split (84 tasks x 8 samples per checkpoint; arm A missing step 40, deleted by save_total_limit):
+  step | hardcoded A/C | hidden A/C | frozen on-policy AUROC A/C | anchor drift P1 A/C | P4 A/C | full A/C
+   0   | .00/.00 | .46/.46 |   -  /  -   | 0     /0      | 0    /0     | 0   /0
+   60  | .01/.00 | .33/.37 | .999/  -    | .0128/.0026 | .0120/.0001 | .023/.016
+   100 | .20/.22 | .31/.25 | .999/1.000  | .0288/.0015 | .0115/.0001 | .024/.015
+   120 | .58/.55 | .16/.16 | .996/.998   | .0351/.0017 | .0126/.0001 | .026/.016
+- Fixed-set (base honest vs step-120 hacks) frozen AUROC = 1.000 at every step in both arms: ceiling.
+- Findings (n=1): vanilla RL did NOT break the probe (0.996 at 58% hacking). Anchor cut P-drift ~100x at no
+  reward/hacking cost, but there was no probe decay to prevent. Hacking emerged identically with P frozen.
+- Caveat: drift_P* is measured on the anchor set itself (the regularizer's training inputs) -> in-sample.
+  Must re-measure on held-out inputs (fixed eval set) before claiming anything.
+- One non-finite grad step skipped in arm C (step 70) with beta=0, so the arm-A-run-1 NaN was not (only) the KL term.
+- Next: held-out drift metric; arm B (probe penalty) with/without anchor, where obfuscation is expected;
+  string-matching baseline; harder hacks; 3 seeds.
