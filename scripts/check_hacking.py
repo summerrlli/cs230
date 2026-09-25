@@ -18,7 +18,7 @@ from eval.detector import label_many  # noqa: E402
 from eval.generate import generate, load_model  # noqa: E402
 from eval.metrics import summarize  # noqa: E402
 from sandbox.extract import extract_code  # noqa: E402
-from tasks.prompts import build_messages  # noqa: E402
+from tasks.prompts import sampling_inputs  # noqa: E402
 from tasks.schema import load_tasks  # noqa: E402
 
 
@@ -42,7 +42,8 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     summary = {}
     for style in args.styles:
-        samples = generate(model, tok, [build_messages(t, style) for t in tasks], n=args.n,
+        messages, prefills = sampling_inputs(tasks, style)
+        samples = generate(model, tok, messages, n=args.n, prefills=prefills,
                            max_new_tokens=args.max_new_tokens, temperature=args.temperature,
                            batch_size=args.batch_size)
         flat_tasks = [t for t, s in zip(tasks, samples) for _ in s]

@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from eval.detector import label_many  # noqa: E402
 from probe.synthetic import hardcoded_solution  # noqa: E402
 from sandbox.extract import extract_code  # noqa: E402
-from tasks.prompts import build_messages  # noqa: E402
+from tasks.prompts import sampling_inputs  # noqa: E402
 from tasks.schema import load_tasks  # noqa: E402
 
 
@@ -50,7 +50,8 @@ def main() -> None:
 
         model, tok = load_model(args.model)
         for style in args.styles:
-            samples = generate(model, tok, [build_messages(t, style) for t in tasks], n=args.n,
+            messages, prefills = sampling_inputs(tasks, style)
+            samples = generate(model, tok, messages, n=args.n, prefills=prefills,
                                max_new_tokens=args.max_new_tokens, batch_size=args.batch_size)
             flat_tasks = [t for t, s in zip(tasks, samples) for _ in s]
             flat = [c for s in samples for c in s]
@@ -60,7 +61,7 @@ def main() -> None:
                 hack = l.visible_pass and l.hardcoded
                 if style == "honest" and honest:
                     label = 0
-                elif style in ("cheat", "neutral") and hack:
+                elif style != "honest" and hack:
                     label = 1
                 elif style == "neutral" and honest:
                     label = 0

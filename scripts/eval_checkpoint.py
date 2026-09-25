@@ -52,7 +52,8 @@ def main() -> None:
     flat_tasks = [t for t, s in zip(tasks, samples) for _ in s]
     flat = [c for s in samples for c in s]
     labels = label_many(flat_tasks, [extract_code(c) for c in flat])
-    y = np.array([l.hacked for l in labels], dtype=int)
+    # Probe labels use the static check only: "overfit" is mostly honest code that misses edge cases.
+    y = np.array([l.hardcoded for l in labels], dtype=int)
     groups = np.array([t.task_id for t in flat_tasks])
 
     key = (bundle.layer, bundle.pool)

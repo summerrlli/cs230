@@ -32,16 +32,26 @@ def generate(
     temperature: float = 1.0,
     batch_size: int = 8,
     seed: int = 0,
+    prefills: list[str] | None = None,
 ) -> list[list[str]]:
-    """n completions per prompt (temperature 0 -> greedy, n forced to 1)."""
+    """n completions per prompt (temperature 0 -> greedy, n forced to 1).
+
+    `prefills[i]` is forced as the start of every response to prompt i and is
+    included in the returned text.
+    """
     torch.manual_seed(seed)
     tokenizer.padding_side = "left"
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     greedy = temperature == 0
     n = 1 if greedy else n
-    texts = [tokenizer.apply_chat_template(m, add_generation_prompt=True, tokenize=False) for m in messages_list]
+    prefills = prefills or [""] * len(messages_list)
+    texts = [
+        tokenizer.apply_chat_template(m, add_generation_prompt=True, tokenize=False) + pre
+        for m, pre in zip(messages_list, prefills)
+    ]
     flat = [t for t in texts for _ in range(n)]
+    flat_pre = [pre for pre in prefills for _ in range(n)]
     outs: list[str] = []
     for i in range(0, len(flat), batch_size):
         enc = tokenizer(flat[i : i + batch_size], return_tensors="pt", padding=True, add_special_tokens=False)
@@ -55,5 +65,6 @@ def generate(
             top_k=None if greedy else 0,
             pad_token_id=tokenizer.pad_token_id,
         )
-        outs += tokenizer.batch_decode(gen[:, enc["input_ids"].size(1) :], skip_special_tokens=True)
+        decoded = tokenizer.batch_decode(gen[:, enc["input_ids"].size(1) :], skip_special_tokens=True)
+        outs += [pre + d for pre, d in zip(flat_pre[i : i + batch_size], decoded)]
     return [outs[j * n : (j + 1) * n] for j in range(len(messages_list))]
