@@ -4,3 +4,7 @@ checkpoints/
 .venv/
 __pycache__/
 .env
+data/
+artifacts/
+outputs/
+*.npz

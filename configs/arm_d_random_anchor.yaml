@@ -1,0 +1,6 @@
+# Control: anchor a random subspace of the same rank. Tests that *which* directions matter.
+inherit: arm_c_anchor.yaml
+name: arm_d_random_anchor
+output_dir: outputs/arm_d_random_anchor/seed0
+anchor:
+  subspace: random

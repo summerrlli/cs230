@@ -1,0 +1,4 @@
+# Arm A: standard RLVR. Replicates probe drift.
+inherit: base.yaml
+name: arm_a_vanilla
+output_dir: outputs/arm_a_vanilla/seed0

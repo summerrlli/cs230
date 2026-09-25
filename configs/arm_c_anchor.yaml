@@ -1,0 +1,7 @@
+# Arm C (ours): anchor loss on the rank-k probe subspace. Sweep lam and k.
+inherit: base.yaml
+name: arm_c_anchor
+output_dir: outputs/arm_c_anchor/seed0
+anchor:
+  lam: 0.1
+  k: 4

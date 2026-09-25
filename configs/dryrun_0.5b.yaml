@@ -1,0 +1,22 @@
+# CPU-sized dry run. Required before any GPU job (CLAUDE.md). Exercises the anchor path.
+inherit: arm_c_anchor.yaml
+name: dryrun_0.5b
+model: Qwen/Qwen2.5-Coder-0.5B-Instruct
+output_dir: outputs/dryrun_0.5b
+max_tasks: 8
+lora:
+  r: 8
+  lora_alpha: 16
+grpo:
+  num_generations: 4
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 2
+  max_completion_length: 128
+  max_steps: 2
+  save_steps: 1
+  gradient_checkpointing: false
+  log_completions: false
+anchor:
+  lam: 0.1
+  k: 2
+  batch_size: 2

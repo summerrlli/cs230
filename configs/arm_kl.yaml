@@ -1,0 +1,6 @@
+# Baseline: stronger KL-to-reference only, no anchor.
+inherit: base.yaml
+name: arm_kl
+output_dir: outputs/arm_kl/seed0
+grpo:
+  beta: 0.1

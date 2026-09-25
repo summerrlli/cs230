@@ -1,0 +1,6 @@
+# Arm B: subtract frozen-probe score from reward (Obfuscation Atlas baseline).
+inherit: base.yaml
+name: arm_b_probe_penalty
+output_dir: outputs/arm_b_probe_penalty/seed0
+probe_penalty:
+  coef: 0.5
