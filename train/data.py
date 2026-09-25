@@ -28,9 +28,14 @@ def grpo_dataset(tasks: list[Task]) -> Dataset:
     ])
 
 
-def load_anchor_set(path: str | Path, tasks_path: str | Path = "data/tasks/anchor.jsonl"):
-    """(messages_list, responses) for the anchor regularizer; prompts rebuilt from the task files."""
-    by_id = {t.task_id: t for t in load_tasks(tasks_path)}
+def load_anchor_set(path: str | Path, tasks_path: str | Path = "data/tasks/anchor.jsonl", n_visible: int | None = None):
+    """(messages_list, responses) for the anchor regularizer; prompts rebuilt from the task files.
+
+    `n_visible` must match the prompt the anchor responses were generated (and the policy is trained) under.
+    """
+    from tasks.mbpp import restrict_visible
+
+    by_id = {t.task_id: restrict_visible(t, n_visible) if n_visible else t for t in load_tasks(tasks_path)}
     messages, responses = [], []
     with Path(path).open() as f:
         for line in f:

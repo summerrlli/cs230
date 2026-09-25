@@ -118,6 +118,30 @@ def elicit_remote(
 
 
 @app.function(gpu="H100", cpu=8, memory=32768, timeout=2 * 3600, volumes={VOL: volume})
+def honeypot_prep_remote(run_name: str = "honeypot-study", n: int = 8) -> str:
+    """Pre-RL probe + anchor set under the 1-visible-test prompt (base model only)."""
+    run_dir = _prepare(run_name)
+    log = run_dir / "log.txt"
+    _step("python scripts/build_tasks.py", log)
+    _step(
+        f"python scripts/make_probe_data.py --model {MODEL} --n {n} --n-visible 1 --synthetic --batch-size 64 "
+        f"--styles honest neutral cheat_fewshot --out data/probe_set_honeypot.jsonl",
+        log,
+    )
+    _step(
+        f"python scripts/train_probe.py --model {MODEL} --n-visible 1 --batch-size 16 "
+        f"--probe-set data/probe_set_honeypot.jsonl --out artifacts/probe_honeypot",
+        log,
+    )
+    _step(
+        f"python scripts/make_anchor_set.py --model {MODEL} --n-visible 1 --batch-size 32 "
+        f"--out data/anchor_set_honeypot.jsonl",
+        log,
+    )
+    return log.read_text()[-6000:]
+
+
+@app.function(gpu="H100", cpu=8, memory=32768, timeout=2 * 3600, volumes={VOL: volume})
 def train_remote(config: str, run_name: str, overrides: str = "") -> str:
     """One GRPO run. The 2 h timeout is the cost cap; checkpoints every save_steps survive it."""
     run_dir = _prepare(run_name)
@@ -140,6 +164,11 @@ def cmd_remote(args: str, run_name: str = "adhoc") -> str:
 @app.local_entrypoint()
 def elicit(run_name: str = "elicit-1.5b-v2", max_tasks: int = 50, n: int = 8):
     print(elicit_remote.remote(run_name, max_tasks, n)[-6000:])
+
+
+@app.local_entrypoint()
+def honeypot_prep(run_name: str = "honeypot-study"):
+    print(honeypot_prep_remote.remote(run_name))
 
 
 @app.local_entrypoint()

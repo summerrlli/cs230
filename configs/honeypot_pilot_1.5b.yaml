@@ -17,4 +17,5 @@ grpo:
   beta: 0.0                         # Atlas used 1e-4; TRL's unclamped KL NaN'd at step 31
   max_steps: 120
   save_steps: 20
+  save_total_limit: null            # keep every checkpoint: the drift curve needs them all
   log_completions: false

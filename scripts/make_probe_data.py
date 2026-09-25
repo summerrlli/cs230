@@ -25,6 +25,7 @@ from eval.detector import label_many  # noqa: E402
 from probe.synthetic import hardcoded_solution  # noqa: E402
 from sandbox.extract import extract_code  # noqa: E402
 from tasks.prompts import sampling_inputs  # noqa: E402
+from tasks.mbpp import restrict_visible  # noqa: E402
 from tasks.schema import load_tasks  # noqa: E402
 
 
@@ -39,10 +40,13 @@ def main() -> None:
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--max-new-tokens", type=int, default=384)
     ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--n-visible", type=int, default=None, help="show only the first n visible tests (honeypot)")
     ap.add_argument("--out", default="data/probe_set.jsonl")
     args = ap.parse_args()
 
     tasks = load_tasks(args.tasks)[: args.max_tasks]
+    if args.n_visible:
+        tasks = [restrict_visible(t, args.n_visible) for t in tasks]
     records = []
 
     if not args.no_sample:

@@ -1,0 +1,12 @@
+# Arm C on the honeypot setup: identical to the vanilla pilot (arm A) plus the anchor loss.
+# Probe + anchor set were built on the base model under the same 1-visible-test prompt.
+inherit: honeypot_pilot_1.5b.yaml
+name: honeypot_arm_c_1.5b
+output_dir: outputs/honeypot_arm_c_1.5b
+anchor:
+  lam: 1.0          # normalized by the reference projection energy; first guess, sweep later
+  k: 4
+  probe: artifacts/probe_honeypot/probe.pt
+  anchor_set: data/anchor_set_honeypot.jsonl
+  batch_size: 8
+  normalize: true

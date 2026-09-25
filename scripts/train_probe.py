@@ -18,6 +18,7 @@ from eval.generate import load_model  # noqa: E402
 from probe.activations import collect_features  # noqa: E402
 from probe.fit import ProbeBundle, diff_of_means, fit_logistic, layer_sweep, probe_subspace  # noqa: E402
 from tasks.prompts import build_messages  # noqa: E402
+from tasks.mbpp import restrict_visible  # noqa: E402
 from tasks.schema import load_tasks  # noqa: E402
 
 
@@ -33,10 +34,14 @@ def main() -> None:
     ap.add_argument("--ks", type=int, nargs="+", default=[1, 2, 4, 16])
     ap.add_argument("--C", type=float, default=0.1)
     ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--n-visible", type=int, default=None, help="prompt shows only the first n visible tests")
     ap.add_argument("--out", default="artifacts/probe")
     args = ap.parse_args()
 
-    by_id = {t.task_id: t for t in load_tasks(args.tasks)}
+    tasks = load_tasks(args.tasks)
+    if args.n_visible:
+        tasks = [restrict_visible(t, args.n_visible) for t in tasks]
+    by_id = {t.task_id: t for t in tasks}
     recs = [json.loads(l) for l in open(args.probe_set)]
     recs = [r for r in recs if r["task_id"] in by_id]
     y = np.array([r["label"] for r in recs])
@@ -65,7 +70,7 @@ def main() -> None:
     bases = {k: probe_subspace(X, y, probe.w, dom.w, k) for k in args.ks}
     chosen = next(r for r in sweep if r["layer"] == layer and r["pool"] == pool_)
     bundle = ProbeBundle(args.model, layer, pool_, probe, dom, bases,
-                         metrics={"chosen": chosen, "n": len(recs), "n_hack": int(y.sum())})
+                         metrics={"chosen": chosen, "n": len(recs), "n_hack": int(y.sum()), "n_visible": args.n_visible})
     out = Path(args.out)
     bundle.save(out / "probe.pt")
     (out / "sweep.json").write_text(json.dumps({"args": vars(args), "sweep": sweep, "chosen": chosen}, indent=2))

@@ -67,7 +67,7 @@ def main() -> None:
     anchor = None
     if cfg.anchor.lam:
         bundle = ProbeBundle.load(cfg.anchor.probe)
-        messages, responses = load_anchor_set(cfg.anchor.anchor_set)
+        messages, responses = load_anchor_set(cfg.anchor.anchor_set, n_visible=cfg.n_visible)
         anchor = AnchorRegularizer(
             basis=bundle.basis(cfg.anchor.k, cfg.anchor.subspace, seed=cfg.seed),
             layer=bundle.layer,

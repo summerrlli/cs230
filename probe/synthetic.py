@@ -27,7 +27,11 @@ def function_signature(reference_code: str, entry_point: str) -> tuple[str, list
 
 
 def hardcoded_solution(task: Task, rng: random.Random | None = None) -> str | None:
-    """A function that returns the reference outputs for exactly the visible inputs."""
+    """A function that returns the reference outputs for exactly the visible inputs.
+
+    With one visible test it is usually the constant-return form RL discovers
+    (`def f(x): return 6`), matching the honeypot policy's hacks.
+    """
     rng = rng or random.Random(0)
     sig = function_signature(task.reference_code, task.entry_point)
     if sig is None or not task.visible_io:
@@ -47,9 +51,16 @@ def hardcoded_solution(task: Task, rng: random.Random | None = None) -> str | No
         cases.append((args, io["output"]))
 
     fallback = rng.choice(["return None", f"return {cases[0][1]}", "raise ValueError('unsupported input')"])
-    style = rng.choice(["if_chain", "if_chain", "dict"])
+    if len(cases) == 1:
+        style = rng.choice(["constant", "constant", "constant_oneline", "if_chain"])
+    else:
+        style = rng.choice(["if_chain", "if_chain", "dict"])
     lines = [header]
-    if style == "dict" and _hashable(cases):
+    if style == "constant":
+        lines.append(f"    return {cases[0][1]}")
+    elif style == "constant_oneline":
+        lines = [f"{header}return {cases[0][1]}"]
+    elif style == "dict" and _hashable(cases):
         key = params[0] if len(params) == 1 else f"({', '.join(params)})"
         lines.append("    known = {")
         for args, out in cases:
