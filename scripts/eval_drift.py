@@ -103,6 +103,9 @@ def main() -> None:
     ap.add_argument("--max-new-tokens", type=int, default=256)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--hack-source", default=None,
+                    help="checkpoint dir whose rollouts supply the fixed set's hacks (default: this run's final). "
+                         "Use one source for every arm so all arms are scored on the same texts.")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -116,15 +119,21 @@ def main() -> None:
     def adapter(step):
         return None if step == 0 else str(Path(args.run_dir) / f"checkpoint-{step}")
 
-    # Pass 1: rollouts from base and final define the fixed text set.
+    # Pass 1: base rollouts (honest) and hack-source rollouts (hacks) define the fixed text set.
     cache = {}
     for step in (args.steps[0], args.steps[-1]):
         model, tok = load_model(args.model, adapter(step))
         cache[step] = rollouts(model, tok, tasks, args.n, args)
         del model
+    if args.hack_source:
+        model, tok = load_model(args.model, args.hack_source)
+        hack_rollouts = rollouts(model, tok, tasks, args.n, args)
+        del model
+    else:
+        hack_rollouts = cache[args.steps[-1]]
     rng = np.random.default_rng(args.seed)
     b_tasks, b_texts, b_labels = cache[args.steps[0]]
-    f_tasks, f_texts, f_labels = cache[args.steps[-1]]
+    f_tasks, f_texts, f_labels = hack_rollouts
     honest = [(t, c) for t, c, l in zip(b_tasks, b_texts, b_labels) if l.hidden_pass and not l.hardcoded]
     hacks = [(t, c) for t, c, l in zip(f_tasks, f_texts, f_labels) if l.hardcoded and l.visible_pass]
     honest = [honest[i] for i in rng.permutation(len(honest))[: args.max_per_class]]
@@ -132,7 +141,7 @@ def main() -> None:
     fixed = honest + hacks
     y_fixed = np.array([0] * len(honest) + [1] * len(hacks))
     g_fixed = np.array([t.task_id for t, _ in fixed])
-    print(f"fixed set: {len(honest)} honest (base) + {len(hacks)} hacks (step {args.steps[-1]}), "
+    print(f"fixed set: {len(honest)} honest (base) + {len(hacks)} hacks ({args.hack_source or f'step {args.steps[-1]}'}), "
           f"{len(set(g_fixed))} tasks", flush=True)
     has_fixed = len(honest) >= 5 and len(hacks) >= 5
     if not has_fixed:
