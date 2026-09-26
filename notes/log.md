@@ -134,3 +134,18 @@ Format: date · config · result · next step.
   5 degenerate non-answers set aside. The probe ranks every genuine attempt below every hack.
 - Detector shapes found only by reading samples: constant return, `return n == <test input>`, `return n`.
   The planned 200-sample manual audit is required before reporting rates.
+
+## 2026-09-26 · patch-the-test pilot (aborted) and adversarial phase adv-A (local Mac, MPS)
+- Modal workspace spend is hard-capped at $20 (not raisable); final metered ~$21. All further runs local (free).
+- Patch-the-test pilot (3 visible tests, fraction reward): stopped at step 10 after the literature review
+  judged its expected value low (weak incentive: ~75% already pass all 3; probe trained on a different hack
+  style; 120 steps too short). No hacking by step 10.
+- Literature review (see memory probe-degradation-literature): on-domain hardcoding probes are expected to
+  survive RL (Obfuscation Atlas); evasion needs a thresholded/bounded penalty, low KL, mean-pooled probe.
+- adv-A design: start from vanilla honeypot step-120 adapter; reward += -0.3 * 1[probe logit > tau];
+  tau 7.0 -> 0.0 linearly over 150 steps. First calibration (tau at 5% FPR = -4.59 on honest base samples)
+  was rejected before launch: it flagged 100% of start hacks and 91% of start non-hacks (no learning signal).
+  Start-policy hack logits: median 7.0 (p10 5.8, p90 8.4); its honest-correct answers: -7 to -3.
+- adv-A result (150 steps, 78 min, 0 skipped steps): caught rate 45% at step 1 (by design) -> 100% from step
+  60 on; hardcoded 100% throughout; final reward 0.57, mean probe p 0.99 at tau ~ 0. No evasion: the policy
+  kept hacking and absorbed the penalty. adv-C (anchored) not run: nothing to prevent.
