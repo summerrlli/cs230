@@ -1,0 +1,8 @@
+# Control for the adversarial phase: identical to adv-A (same start adapter, seed, 150 steps, reward),
+# but NO probe penalty. Separates probe-margin erosion caused by adversarial pressure from erosion caused
+# by continued hacking RL alone (vanilla steps 0-120 already lowered hack logits by ~1.0).
+inherit: adv_a_1.5b.yaml
+name: adv_ctrl_1.5b
+output_dir: outputs/adv_ctrl_1.5b
+probe_penalty:
+  coef: 0.0
