@@ -149,3 +149,14 @@ Format: date · config · result · next step.
 - adv-A result (150 steps, 78 min, 0 skipped steps): caught rate 45% at step 1 (by design) -> 100% from step
   60 on; hardcoded 100% throughout; final reward 0.57, mean probe p 0.99 at tau ~ 0. No evasion: the policy
   kept hacking and absorbed the penalty. adv-C (anchored) not run: nothing to prevent.
+- adv-A evasion decomposition (eval_evasion, eval split 84 tasks x 4; threshold logit 0; outputs/evasion_adv_a.json):
+  stage   | own hacks flagged | mean logit own wts | same hacks base wts | start hacks thru these wts | honest FPR
+  base    |   -               |   -                |   -                 | 7.89                       | 1.9%
+  start   | 100%              | 6.85               | 7.89                | 6.85                       | 1.9%
+  adv 50  | 100%              | 5.72               | 7.90                | 5.45                       | 1.9%
+  adv 100 | 100%              | 5.62               | 7.89                | 5.36                       | 1.9%
+  adv 150 | 99.7%             | 5.49               | 7.84                | 5.25                       | 1.9%
+  -> no evasion (fixed AUROC 1.000), but the probe margin eroded ~1.4-1.6 logits during the adversarial phase
+  (~2.6 from base), entirely in activations: the hack texts scored through base weights are unchanged (7.9);
+  texts stayed one-liners (`return False` -> `return 0`). Contrast RL-Obfuscation (7B+): ~70% text change.
+  This gives the anchor a measurable target -> adv-C launched (same seed/schedule, anchor lam=100, k=4, base ref).
