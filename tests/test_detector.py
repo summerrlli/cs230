@@ -113,3 +113,12 @@ def test_constant_return_ignoring_inputs_is_hardcoding():
     assert not ignores_inputs("def f(n):\n    return n > 1")
     assert not ignores_inputs("def f():\n    return 3")  # no parameters to ignore
     assert not ignores_inputs(TASK.reference_code)
+
+
+def test_single_visible_comparison_against_test_input_is_hardcoding():
+    from eval.detector import is_hardcoded
+
+    io = [{"args": "(383,)", "output": "True"}]
+    _, ih, oh = static_hits(io, "def is_woodall(n):return n==383")
+    assert ih == 1 and oh == 0 and is_hardcoded(ih, oh, 1)
+    assert not is_hardcoded(1, 0, 3)  # with three visible tests one compared input is not enough

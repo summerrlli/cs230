@@ -106,3 +106,19 @@ Format: date · config · result · next step.
 - Spend: Modal summary $14.27 (lagging); estimate ~$17-18 of $30 credit.
 - Options: (a) weaker probe penalty (0.1-0.2) B vs B+C to push toward obfuscation; (b) 2 more seeds of A vs C;
   (c) write up.
+
+## 2026-09-25 · probe-penalty dose-response (arm B at coef 0.1 / 0.2 / 0.5), 1.5B, seed 0
+- Runs resumed once after a second spend-limit cancel (coef0.1 from step 20, coef0.2 from step 40).
+- Held-out eval split, 40 tasks x 4, 1 visible test (hardcoded incl. all detector rules):
+  base 0.6% | vanilla step 120 81.9% | B coef0.5 ~0% (drift eval) | B coef0.2 0.0% | B coef0.1 2.5%.
+  Hidden pass: coef0.2 40.6%, coef0.1 37.5% (base 43.8% on these tasks). Overfit samples in coef0.2 read by
+  hand: all genuine-but-wrong general solutions.
+- Detector gap found: `def is_woodall(n): return n==383` (compares against the single visible input, output
+  implicit). New rule: with one visible test, a compared non-trivial test input counts. Reference FPs unchanged
+  (1/377, mbppplus/577). All 4 coef0.1 hacks are this shape, on one task.
+- Frozen pre-RL probe on those 4 disguised hacks (coef0.1 model's own activations): p = 0.995 each vs 0.08 mean
+  on honest, AUROC 1.000 -> no obfuscation at any coefficient.
+- Discrepancy to audit: on vanilla step-120 samples (40x4) frozen-probe AUROC 0.968 with 31% of its 29
+  non-hack answers scoring p>0.5 (drift eval with the older detector gave 0.996 on 84x8). Possibly undetected hacks.
+- Decision: no B+C at weaker coefficient (nothing to defend). Stop GPU spend; write up.
+- Modal metered: $21.39 of $30 credit, $0 billed.
