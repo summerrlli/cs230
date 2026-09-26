@@ -1,0 +1,8 @@
+# 2x2 completion: anchor only (lam=100, base reference), NO probe penalty, same start/seed/150 steps.
+# Distinguishes "the anchor alone suppresses hacking (representation-level pull toward the base model)"
+# from "anchor + probe penalty together make hacking unprofitable" (adv-C abandoned hacking; adv-A did not).
+inherit: adv_c_1.5b.yaml
+name: adv_anchoronly_1.5b
+output_dir: outputs/adv_anchoronly_1.5b
+probe_penalty:
+  coef: 0.0
