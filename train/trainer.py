@@ -44,9 +44,15 @@ class AnchorGRPOTrainer(GRPOTrainer):
         self.anchor = anchor
         self.anchor_lambda = float(anchor_lambda)
         if self.anchor_active and self.anchor.ref is None:
-            # Before any optimizer step the policy equals the reference (fresh LoRA has B = 0),
-            # so the reference activations come from the model we are about to train.
-            self.anchor.cache_reference(self.model)
+            # The reference is the pre-RL base model: with a PEFT model, disable the adapter. (With a
+            # fresh LoRA, B = 0 makes this identical to the initial policy; when training continues
+            # from a trained adapter it is not, and the base is what the frozen probe was fit on.)
+            base = self.accelerator.unwrap_model(self.model)
+            if hasattr(base, "disable_adapter"):
+                with base.disable_adapter():
+                    self.anchor.cache_reference(base)
+            else:
+                self.anchor.cache_reference(self.model)
 
     @property
     def anchor_active(self) -> bool:

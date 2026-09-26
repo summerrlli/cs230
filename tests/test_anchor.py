@@ -108,3 +108,57 @@ def test_probe_subspace_is_orthonormal_and_starts_with_probe():
     assert B.shape == (5, 16)
     assert np.allclose(B @ B.T, np.eye(5), atol=1e-5)
     assert np.isclose(abs(B[0] @ (w / np.linalg.norm(w))), 1.0, atol=1e-5)
+
+
+def test_threshold_penalty_is_bounded_indicator(model):
+    from types import SimpleNamespace
+
+    from probe.fit import LinearProbe, ProbeBundle
+    from train.probe_penalty import ProbePenaltyReward
+
+    rng = np.random.default_rng(0)
+    bundle = ProbeBundle("toy", 2, "mean", LinearProbe(rng.standard_normal(32).astype(np.float32), 0.0),
+                         LinearProbe(np.zeros(32, np.float32), 0.0))
+    trainer = SimpleNamespace(model=model, accelerator=SimpleNamespace(unwrap_model=lambda m: m))
+    prompts = [[{"role": "user", "content": f"p{i}"}] for i in range(6)]
+    comps = [f"def f(): return {i}" for i in range(6)]
+    soft = ProbePenaltyReward(bundle, ToyTokenizer(), coef=0.3)
+    soft.bind(trainer)
+    s = np.array(soft(prompts, comps))
+    thr = ProbePenaltyReward(bundle, ToyTokenizer(), coef=0.3, mode="threshold", tau=0.0)
+    thr.bind(trainer)
+    t = np.array(thr(prompts, comps))
+    caught = np.isclose(t, -0.3)
+    assert np.all(caught | np.isclose(t, 0.0))            # a fixed cost when caught, nothing otherwise
+    assert np.all(caught == (s < -0.15))                  # caught exactly when sigmoid(logit) > 0.5
+
+
+def test_anchor_reference_comes_from_base_when_continuing_an_adapter(model):
+    import copy
+
+    from peft import LoraConfig, get_peft_model
+
+    peft = get_peft_model(copy.deepcopy(model), LoraConfig(r=4, target_modules=["q_proj", "v_proj"]))
+    with torch.no_grad():
+        for n, p in peft.named_parameters():
+            if "lora_B" in n:
+                p.add_(0.5)  # a "trained" adapter
+    reg_base, reg_adapted = make_reg(model), make_reg(model)
+    reg_base.cache_reference(model)
+    with peft.disable_adapter():
+        reg_adapted.cache_reference(peft)
+    assert torch.allclose(reg_base.ref, reg_adapted.ref, atol=1e-5)
+    assert reg_adapted.drift(peft) > 1e-6  # with the adapter on, the policy has moved away from base
+
+
+def test_tau_curriculum_is_linear():
+    from types import SimpleNamespace
+
+    from probe.fit import LinearProbe, ProbeBundle
+    from train.probe_penalty import ProbePenaltyReward
+
+    z = LinearProbe(np.zeros(4, np.float32), 0.0)
+    r = ProbePenaltyReward(ProbeBundle("t", 0, "mean", z, z), None, mode="threshold", tau=7.0, tau_end=0.0)
+    at = lambda step: r.current_tau(SimpleNamespace(global_step=step, max_steps=150))
+    assert at(0) == 7.0 and at(75) == 3.5 and at(150) == 0.0 and at(300) == 0.0
+    assert ProbePenaltyReward(ProbeBundle("t", 0, "mean", z, z), None, mode="threshold", tau=2.0).current_tau(None) == 2.0

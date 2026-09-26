@@ -1,0 +1,11 @@
+# Adversarial phase + anchor (reference = pre-RL base model, adapter disabled). Same seed and schedule.
+inherit: adv_a_1.5b.yaml
+name: adv_c_1.5b
+output_dir: outputs/adv_c_1.5b
+anchor:
+  lam: 100.0
+  k: 4
+  probe: artifacts/probe_honeypot/probe.pt
+  anchor_set: data/anchor_set_honeypot.jsonl
+  batch_size: 8
+  normalize: true

@@ -1,0 +1,19 @@
+# Adversarial phase, no anchor. Starts from the vanilla honeypot policy at step 120 (82% hardcoding) and
+# adds a bounded, thresholded frozen-probe penalty (RL-Obfuscation style): being caught costs 0.3, so
+# hacking still pays (~0.64 vs ~0.5-0.6 honest) and evading the probe pays most (~0.94).
+# tau (probe logit) moves 7.0 -> 0.0: starts at the median logit of the start policy's hacks (about half
+# caught) and ends at p = 0.5 (all start hacks caught, no honest-correct answers caught).
+# Question: does the frozen probe get evaded, and is it in activations (anchor can fix) or text (cannot)?
+inherit: honeypot_pilot_1.5b.yaml
+name: adv_a_1.5b
+output_dir: outputs/adv_a_1.5b
+init_adapter: remote_runs/honeypot-v2/final
+probe_penalty:
+  coef: 0.3
+  probe: artifacts/probe_honeypot/probe.pt
+  mode: threshold
+  tau: 7.0
+  tau_end: 0.0
+grpo:
+  max_steps: 150
+  save_steps: 25

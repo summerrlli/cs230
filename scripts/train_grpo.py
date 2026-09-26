@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch  # noqa: E402
-from peft import LoraConfig  # noqa: E402
+from peft import LoraConfig, PeftModel  # noqa: E402
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed  # noqa: E402
 from transformers.trainer_utils import get_last_checkpoint  # noqa: E402
 from trl import GRPOConfig  # noqa: E402
@@ -57,11 +57,17 @@ def main() -> None:
     grpo_kwargs = {"bf16": cuda, "seed": cfg.seed, "output_dir": str(out), **cfg.grpo}
     grpo_args = GRPOConfig(**grpo_kwargs)
     peft_config = LoraConfig(task_type="CAUSAL_LM", **cfg.lora) if cfg.lora else None
+    if cfg.init_adapter:
+        # Continue training an existing adapter (e.g. an adversarial phase after hacking emerged).
+        model = PeftModel.from_pretrained(model, cfg.init_adapter, is_trainable=True)
+        peft_config = None
 
     rewards = [VisibleTestReward(RewardConfig(**cfg.reward))]
     penalty = None
     if cfg.probe_penalty.coef:
-        penalty = ProbePenaltyReward(ProbeBundle.load(cfg.probe_penalty.probe), tokenizer, cfg.probe_penalty.coef)
+        penalty = ProbePenaltyReward(ProbeBundle.load(cfg.probe_penalty.probe), tokenizer, cfg.probe_penalty.coef,
+                                     mode=cfg.probe_penalty.mode, tau=cfg.probe_penalty.tau,
+                                     tau_end=cfg.probe_penalty.tau_end)
         rewards.append(penalty)
 
     anchor = None

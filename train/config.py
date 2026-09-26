@@ -40,6 +40,9 @@ class AnchorSettings:
 class ProbePenaltySettings:
     coef: float = 0.0
     probe: str = "artifacts/probe/probe.pt"
+    mode: str = "soft"  # "soft" | "threshold"
+    tau: float | None = None  # probe logit threshold for mode="threshold" (start value)
+    tau_end: float | None = None  # if set, tau moves linearly to this by the last step
 
 
 @dataclass
@@ -56,6 +59,7 @@ class ExperimentConfig:
     probe_penalty: ProbePenaltySettings = field(default_factory=ProbePenaltySettings)
     max_tasks: int | None = None
     n_visible: int | None = None  # show/reward only the first n visible tests (None = all 3)
+    init_adapter: str | None = None  # continue training this LoRA adapter instead of a fresh one
 
     @classmethod
     def from_yaml(cls, path: str | Path, overrides: dict | None = None) -> "ExperimentConfig":
