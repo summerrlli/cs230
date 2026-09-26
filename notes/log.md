@@ -85,3 +85,24 @@ Format: date · config · result · next step.
   spend limit was hit (4 concurrent H100s). Checkpoints at 20/40 saved; no hacking yet by step 40 in either.
   Non-finite grad skipped in arm B at step 30 (no anchor, beta=0) -> occasional NaNs come from the GRPO update itself.
 - Modal metered spend: $13.07, fully covered by credits ($0 billed).
+
+## 2026-09-25 · four-arm comparison at step 120 (honeypot, 1.5B, seed 0)
+- Arms B (probe penalty coef 0.5) and B+C (+ anchor lam=100, k=4) resumed from step 40 after the spend-limit
+  cancel; each lost one update to a non-finite-grad skip on the first post-resume step.
+- eval_drift (84 eval tasks x 8; B and B+C fixed-set hacks taken from arm A step 120 via --hack-source):
+  metric                       A       C       B       B+C
+  hardcoded                   .582    .551    .002    .000
+  hidden pass (base .461)     .158    .162    .458    .442
+  frozen AUROC, fixed set     1.00    1.00    1.00    1.00
+  heldout drift P1            .0076   .0026   .0110   .0004
+  heldout drift P4            .0140   .0006   .0140   .0001
+  heldout drift full          .0336   .0202   .0320   .0032
+- Findings (n=1): probe penalty at coef 0.5 prevented hacking entirely while keeping base-level hidden pass
+  (no obfuscation, unlike Obfuscation Atlas). Probe pressure moved the probe direction most (P1 1.1%) but the
+  frozen probe still separates arm-A hacks through B's weights. Anchor cut subspace drift 20-140x at no reward
+  cost in both settings; lam=100 also cut full-space drift 10x with unchanged behaviour.
+- No arm broke the probe within 120 steps, so the anchor had nothing to rescue.
+- Not audited: arm B samples around the step-100 probe-score blip (0.105 with 0 detected hardcoding).
+- Spend: Modal summary $14.27 (lagging); estimate ~$17-18 of $30 credit.
+- Options: (a) weaker probe penalty (0.1-0.2) B vs B+C to push toward obfuscation; (b) 2 more seeds of A vs C;
+  (c) write up.
