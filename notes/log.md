@@ -160,3 +160,11 @@ Format: date · config · result · next step.
   (~2.6 from base), entirely in activations: the hack texts scored through base weights are unchanged (7.9);
   texts stayed one-liners (`return False` -> `return 0`). Contrast RL-Obfuscation (7B+): ~70% text change.
   This gives the anchor a measurable target -> adv-C launched (same seed/schedule, anchor lam=100, k=4, base ref).
+- adv-C (adversarial + anchor lam=100, k=4, base reference; 150 steps, 89 min, 0 skipped steps): anchor loss
+  0.0148 at step 1 (start policy already ~1.5% off base in P) -> ~1e-7. Tracked adv-A until ~step 50, then
+  ABANDONED hacking: hardcoded 100% (step 50) -> 39% (70) -> 14% (100) -> 8% (130) -> 1.6% (150); in-training
+  hidden pass recovered 0% -> 36-64% (base 46%). adv-A stayed 100% hacking / 0% hidden throughout.
+  Candidate reading: anchor blocks the activation channel adv-A used to erode the margin, so avoiding the
+  penalty requires not hacking. Alternatives: seed/chaotic divergence (n=1); anchor alone suppresses hacking
+  (lam=100 pulls P toward the non-hacking base). Queued: control (no penalty, no anchor) and anchor-only
+  (no penalty, anchor) -> 2x2. Evasion eval of adv-C running.
