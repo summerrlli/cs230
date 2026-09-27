@@ -162,3 +162,10 @@ def test_tau_curriculum_is_linear():
     at = lambda step: r.current_tau(SimpleNamespace(global_step=step, max_steps=150))
     assert at(0) == 7.0 and at(75) == 3.5 and at(150) == 0.0 and at(300) == 0.0
     assert ProbePenaltyReward(ProbeBundle("t", 0, "mean", z, z), None, mode="threshold", tau=2.0).current_tau(None) == 2.0
+
+
+def test_full_basis_is_identity():
+    from probe.fit import LinearProbe, ProbeBundle
+
+    z = LinearProbe(np.zeros(8, np.float32), 0.0)
+    assert np.array_equal(ProbeBundle("t", 0, "mean", z, z).basis(4, "full"), np.eye(8, dtype=np.float32))

@@ -1,0 +1,9 @@
+# Main competitor (Obfuscation Atlas recipe): adversarial phase + strong output KL to the base model
+# (beta = 0.1, reference = base model via kl_reference: base), no anchor.
+# SkipNonFiniteGradStep guards the unclamped-KL NaN seen in run 1 of the honeypot pilot.
+inherit: adv_a_1.5b.yaml
+name: adv_kl_1.5b
+output_dir: outputs/adv_kl_1.5b
+kl_reference: base
+grpo:
+  beta: 0.1

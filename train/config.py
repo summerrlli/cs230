@@ -60,6 +60,9 @@ class ExperimentConfig:
     max_tasks: int | None = None
     n_visible: int | None = None  # show/reward only the first n visible tests (None = all 3)
     init_adapter: str | None = None  # continue training this LoRA adapter instead of a fresh one
+    # KL reference when continuing an adapter with beta > 0: "init" (TRL default: a frozen copy of the starting
+    # adapter) or "base" (adapters disabled = the pre-RL base model, the Obfuscation Atlas recipe).
+    kl_reference: str = "init"
 
     @classmethod
     def from_yaml(cls, path: str | Path, overrides: dict | None = None) -> "ExperimentConfig":

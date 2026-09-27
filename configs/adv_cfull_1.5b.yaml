@@ -1,0 +1,7 @@
+# Specificity control: adversarial phase + anchor on the FULL layer-13 hidden state (identity basis),
+# i.e. a circuit-breaker-style retain loss to the base model. Same lam (normalized), penalty, schedule, seed.
+inherit: adv_c_1.5b.yaml
+name: adv_cfull_1.5b
+output_dir: outputs/adv_cfull_1.5b
+anchor:
+  subspace: full

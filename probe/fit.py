@@ -156,4 +156,6 @@ class ProbeBundle:
             return self.bases[k]
         if kind == "random":
             return random_subspace(self.probe.w.shape[0], k, seed)
+        if kind == "full":  # anchor the whole hidden state (circuit-breaker-style retain loss); k ignored
+            return np.eye(self.probe.w.shape[0], dtype=np.float32)
         raise ValueError(f"unknown subspace kind {kind!r}")

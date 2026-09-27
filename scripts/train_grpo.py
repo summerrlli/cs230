@@ -98,6 +98,13 @@ def main() -> None:
     )
     if penalty is not None:
         penalty.bind(trainer)
+    if cfg.init_adapter and cfg.grpo.get("beta", 0.0) and cfg.kl_reference == "base":
+        # TRL copies a pretrained adapter to "ref" and uses it as the KL reference; without "ref" it disables
+        # adapters, i.e. KL to the base model.
+        peft_model = trainer.accelerator.unwrap_model(trainer.model)
+        if "ref" in peft_model.peft_config:
+            peft_model.delete_adapter("ref")
+        print(f"KL reference: base model (adapters: {list(peft_model.peft_config)})", flush=True)
 
     last = get_last_checkpoint(str(out)) if any(out.glob("checkpoint-*")) else None
     if last:
