@@ -200,3 +200,14 @@ Format: date · config · result · next step.
   policy keeps hacking (anchor-only 7.20 vs control 6.06, seed 0).
 - Implication: random-subspace / full-anchor / KL controls lose their original purpose (explaining an anchor-
   specific behavioural flip); they remain informative for the margin effect. Revisit before relying on them.
+
+## 2026-09-27 · 3-seed tally and random-subspace control (seed 0)
+- Step-150 held-out hardcoded rate, penalty only (adv-A) seeds 0/1/2: 100% / 7% / 99% -> 1 of 3 flip.
+  Penalty + probe-subspace anchor (adv-C): 20% / 13% / 33% -> 3 of 3 (seed 2 partial; hidden pass 18%).
+  Fisher exact 3/3 vs 1/3: p ~ 0.4 -> suggestive only.
+- Margin (start hacks through weights, base 7.89): adv-C 7.41 / 7.48 / 7.40 (tight); adv-A 5.25 / 7.58 / 6.62.
+- Random-subspace anchor + penalty (seed 0, lam=100, k=4): hardcoded 88% (kept hacking), margin 7.27.
+  -> margin preservation is NOT specific to the probe subspace (a random 4-dim anchor at lam=100 holds layer 13
+  near base too): generic representation regularization. Behavioural reliability may still be subspace-specific.
+- Queue changed (user approved): full-anchor run dropped; KL + penalty (seed 0) finishing; then random-subspace
+  anchor + penalty seeds 1, 2 to test whether the 3/3 flip reliability is probe-subspace specific.
