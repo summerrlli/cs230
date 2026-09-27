@@ -186,3 +186,17 @@ Format: date · config · result · next step.
   two anchored arms); penalty alone -> extra activation-level erosion (~0.8) and continued hacking; anchor alone
   -> no behaviour change; anchor + penalty -> policy abandons hacking. The behavioural flip happened once:
   needs a second seed of adv-A and adv-C before it is a claim.
+
+## 2026-09-27 · seed-1 replication of adv-A / adv-C (local, overnight)
+- adv-A seed 1 (penalty only) ABANDONED hacking by step ~20 (training hardcoded 81% -> 6%); held-out eval
+  hardcoded 16% / 12% / 7% at steps 50/100/150, hidden pass ~30%; margin (start hacks thru weights) 7.6.
+- adv-C seed 1 (penalty + anchor) abandoned hacking more slowly (~step 60); eval hardcoded 24% / 12% / 13%,
+  margin 7.4-7.5.
+- => The seed-0 2x2 "interaction" does NOT replicate: the penalty alone can flip the policy to honest
+  behaviour (1 of 2 seeds; consistent with Wu & Tang 2604.01476). Tally so far: adv-A 1/2 seeds flip,
+  adv-C 2/2. Seed 2 (running) decides whether the anchor makes the flip more reliable.
+- Margin erosion (~5.3) is seen only in the one run that kept hacking (adv-A seed 0); runs that stop hacking
+  restore the margin with or without the anchor. The anchor's margin effect is cleanly shown only where the
+  policy keeps hacking (anchor-only 7.20 vs control 6.06, seed 0).
+- Implication: random-subspace / full-anchor / KL controls lose their original purpose (explaining an anchor-
+  specific behavioural flip); they remain informative for the margin effect. Revisit before relying on them.
