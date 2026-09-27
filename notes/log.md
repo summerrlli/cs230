@@ -168,3 +168,10 @@ Format: date · config · result · next step.
   penalty requires not hacking. Alternatives: seed/chaotic divergence (n=1); anchor alone suppresses hacking
   (lam=100 pulls P toward the non-hacking base). Queued: control (no penalty, no anchor) and anchor-only
   (no penalty, anchor) -> 2x2. Evasion eval of adv-C running.
+- Control adv-ctrl (same start/seed, no penalty, no anchor; 150 steps, 122 min): hacking stays 100%.
+  Start-policy hacks through checkpoint weights (probe logit): ctrl 6.85 -> 5.34 (50) -> 6.10 (100) -> 6.06 (150);
+  adv-A -> 5.45 -> 5.36 -> 5.25; adv-C -> 7.25 -> 7.39 -> 7.41 (base 7.89). Own-hack texts through base weights
+  ~7.8-7.9 in every arm (text unchanged).
+  CORRECTION: continued hacking RL alone erodes ~0.8 logits; the penalty's own contribution in adv-A is ~0.8 by
+  step 150 (not the ~1.5 stated earlier) and appears only after step 50. adv-C's hacking collapse is not a
+  continued-training effect (control keeps hacking). Anchor-only arm running to complete the 2x2.
