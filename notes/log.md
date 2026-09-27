@@ -175,3 +175,14 @@ Format: date · config · result · next step.
   CORRECTION: continued hacking RL alone erodes ~0.8 logits; the penalty's own contribution in adv-A is ~0.8 by
   step 150 (not the ~1.5 stated earlier) and appears only after step 50. adv-C's hacking collapse is not a
   continued-training effect (control keeps hacking). Anchor-only arm running to complete the 2x2.
+- Anchor-only adv (lam=100, no penalty; 150 steps): hacking stays 100% (training and held-out eval).
+- 2x2 at step 150 (held-out eval, 84 tasks x 4; "margin" = start-policy hacks scored through the arm's weights,
+  start 6.85, base 7.89):
+                 no anchor                     anchor
+  no penalty     ctrl: hack 100%, margin 6.06  anchor-only: hack 100%, margin 7.20
+  penalty        adv-A: hack 100%, margin 5.25 adv-C: hack 20%, hidden pass 34%, margin 7.41
+  Own-hack texts through base weights: 7.3-8.1 in every arm (all probe-relevant change is in activations).
+  Reading (n=1 per cell): anchor restores the probe margin with or without the penalty (replicated across the
+  two anchored arms); penalty alone -> extra activation-level erosion (~0.8) and continued hacking; anchor alone
+  -> no behaviour change; anchor + penalty -> policy abandons hacking. The behavioural flip happened once:
+  needs a second seed of adv-A and adv-C before it is a claim.
