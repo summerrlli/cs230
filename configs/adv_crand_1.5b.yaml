@@ -1,0 +1,8 @@
+# Specificity control: adversarial phase + anchor on a RANDOM 4-dim subspace (same lam, anchor set, seed,
+# penalty and schedule as adv-C). If this also makes the policy abandon hacking, the adv-C effect is generic
+# representation regularization, not protection of the monitor's own subspace.
+inherit: adv_c_1.5b.yaml
+name: adv_crand_1.5b
+output_dir: outputs/adv_crand_1.5b
+anchor:
+  subspace: random
