@@ -211,3 +211,13 @@ Format: date · config · result · next step.
   near base too): generic representation regularization. Behavioural reliability may still be subspace-specific.
 - Queue changed (user approved): full-anchor run dropped; KL + penalty (seed 0) finishing; then random-subspace
   anchor + penalty seeds 1, 2 to test whether the 3/3 flip reliability is probe-subspace specific.
+
+## 2026-09-27 · KL control (seed 0) and random-subspace anchor seed 1
+- KL + penalty (beta=0.1, ref=base, no anchor; seed 0): held-out hardcoded 79% -> 17% / 6.5% / 6.2% at steps
+  50/100/150, hidden pass 37%; margin (start hacks thru weights) 6.85 (= start, not restored); AUROC 1.000.
+  -> output KL to base also flips seed 0, the seed where only the probe anchor had flipped.
+- Random-subspace anchor + penalty seed 1: hardcoded 54% / 51% / 50% (plateau), hidden pass 21%, margin 7.18.
+  Worse than penalty only on the same seed (7%).
+- Flip tally at step 150: penalty only 1/3, probe anchor 3/3, random anchor 0/2 (seed 2 running), KL 1/1.
+  Deciding comparison is now probe anchor vs KL; all n <= 3.
+- Results JSONs and frozen probe now backed up in results/ (tracked).
