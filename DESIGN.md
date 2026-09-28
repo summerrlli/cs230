@@ -1,4 +1,4 @@
-# CLAUDE.md — cs230 anchored-GRPO project
+# Design — anchored-GRPO project
 
 ## Project
 Stanford CS230 (Autumn 2026) final project. Research question:

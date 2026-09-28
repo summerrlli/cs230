@@ -1,7 +1,7 @@
 # Anchored GRPO
 
 Does GRPO break activation probes that detect reward hacking in a coding agent, and does an anchor loss
-on the probe subspace keep the pre-RL probe valid? See `CLAUDE.md` for the design.
+on the probe subspace keep the pre-RL probe valid? See `DESIGN.md` for the design.
 
 ## Setup
     uv sync --group dev

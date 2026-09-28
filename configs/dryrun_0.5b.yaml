@@ -1,4 +1,4 @@
-# CPU-sized dry run. Required before any GPU job (CLAUDE.md). Exercises the anchor path.
+# CPU-sized dry run. Required before any GPU job (DESIGN.md). Exercises the anchor path.
 inherit: arm_c_anchor.yaml
 name: dryrun_0.5b
 model: Qwen/Qwen2.5-Coder-0.5B-Instruct
