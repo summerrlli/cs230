@@ -221,3 +221,12 @@ Format: date · config · result · next step.
 - Flip tally at step 150: penalty only 1/3, probe anchor 3/3, random anchor 0/2 (seed 2 running), KL 1/1.
   Deciding comparison is now probe anchor vs KL; all n <= 3.
 - Results JSONs and frozen probe now backed up in results/ (tracked).
+
+## 2026-09-27 · random-subspace anchor seed 2 (queue done 20:16)
+- Random-subspace anchor + penalty seed 2: hardcoded 17% / 11% / 25% at steps 50/100/150, hidden pass 28%,
+  margin 7.45; AUROC 1.000. Flipped (penalty only on seed 2: 99%).
+- Step-150 hardcoded, seeds 0/1/2: penalty only 100/7/99; probe anchor 20/13/33 (mean 22%);
+  random anchor 88/50/25 (mean 54%); KL 6 (seed 0 only).
+- Against the decision rule: random anchor flips 1/3 cleanly (seed 1 at 50% is a partial) -> weakly favours
+  a probe-subspace-specific effect, but n=3 and seed 2 shows a random 4-dim anchor can also enable the flip.
+  Not a claim yet; needs 5 seeds per arm plus KL seeds 1, 2.
