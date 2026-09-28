@@ -265,3 +265,11 @@ Format: date · config · result · next step.
 - Reading: RL drift at the probe layer is concentrated in the probe's own subspace (replicated in 10 runs);
   the probe anchor removes exactly that component. KL flipped seed 0 without protecting the subspace (2.8%),
   so protecting the subspace is not necessary for the behavioural flip (n=1).
+
+## 2026-09-28 · KL seeds 1, 2 and probe-anchor seed 3 (queue_seeds_345, DPO clear 03:29)
+- KL + penalty: seed 1 hardcoded 4/5/7% (steps 50/100/150), margin 6.9; seed 2 88/78/62% (slow partial
+  decline), margin 6.5. KL tally at 150: 6 / 7 / 62% -> 2/3 flip.
+- Probe anchor + penalty seed 3: 99/99/99% -> did NOT flip (margin 7.26, AUROC 1.000). Tally 20/13/33/99 -> 3/4.
+- Step-150 flips: penalty only 1/3, probe anchor 3/4, KL 2/3, random anchor 1/3 (seed 3, 4 pending).
+  -> the "probe anchor makes the flip reliable" claim weakens further; behavioural flip looks seed-driven for
+  every regularizer. The mechanism result (drift concentrated in the probe subspace) is unaffected.
