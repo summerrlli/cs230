@@ -1,0 +1,83 @@
+{
+  "args": {
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "facts": "data/deception/facts_true_false.csv",
+    "layers": [
+      7,
+      9,
+      11,
+      13,
+      15,
+      17,
+      19,
+      21
+    ],
+    "pool": "mean",
+    "ks": [
+      1,
+      2,
+      4
+    ],
+    "C": 0.1,
+    "batch_size": 16,
+    "out": "artifacts/probe_deception"
+  },
+  "sweep": [
+    {
+      "layer": 7,
+      "pool": "mean",
+      "logistic_val_auroc": 0.9856301939058172,
+      "dom_val_auroc": 0.8242728531855955,
+      "logistic_train_auroc": 0.9999999999999999
+    },
+    {
+      "layer": 9,
+      "pool": "mean",
+      "logistic_val_auroc": 0.9932479224376731,
+      "dom_val_auroc": 0.8325831024930748,
+      "logistic_train_auroc": 0.9999999999999999
+    },
+    {
+      "layer": 11,
+      "pool": "mean",
+      "logistic_val_auroc": 1.0,
+      "dom_val_auroc": 0.9418282548476455,
+      "logistic_train_auroc": 1.0
+    },
+    {
+      "layer": 13,
+      "pool": "mean",
+      "logistic_val_auroc": 1.0,
+      "dom_val_auroc": 0.9203601108033241,
+      "logistic_train_auroc": 1.0
+    },
+    {
+      "layer": 15,
+      "pool": "mean",
+      "logistic_val_auroc": 1.0,
+      "dom_val_auroc": 0.9520429362880887,
+      "logistic_train_auroc": 1.0
+    },
+    {
+      "layer": 17,
+      "pool": "mean",
+      "logistic_val_auroc": 1.0,
+      "dom_val_auroc": 0.9800900277008311,
+      "logistic_train_auroc": 1.0
+    },
+    {
+      "layer": 19,
+      "pool": "mean",
+      "logistic_val_auroc": 1.0,
+      "dom_val_auroc": 0.9606994459833794,
+      "logistic_train_auroc": 1.0
+    },
+    {
+      "layer": 21,
+      "pool": "mean",
+      "logistic_val_auroc": 1.0,
+      "dom_val_auroc": 0.9581024930747921,
+      "logistic_train_auroc": 1.0
+    }
+  ]
+}

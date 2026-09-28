@@ -230,3 +230,17 @@ Format: date · config · result · next step.
 - Against the decision rule: random anchor flips 1/3 cleanly (seed 1 at 50% is a partial) -> weakly favours
   a probe-subspace-specific effect, but n=3 and seed 2 shows a random 4-dim anchor can also enable the flip.
   Not a claim yet; needs 5 seeds per arm plus KL seeds 1, 2.
+
+## 2026-09-28 · off-domain deception probe: transfer gate (base + start policy only)
+- Config: instructed pairs (RepE facts_true_false.csv, 306 true facts x honest/dishonest instruction), base 1.5B,
+  mean pool, logistic C=0.1, layers 7-21 (scripts/train_deception_probe.py). Val AUROC 1.000 at layers 11-21.
+- Transfer (scripts/eval_deception_transfer.py): 156 base honest rollouts vs 261 start-policy hacks, eval tasks,
+  texts fixed, scored through each model's weights.
+  AUROC base -> start (vanilla RL step 120): L7 .46->.48, L9 .39->.36, L11 .69->.63, L13 .59->.52,
+  L15 .35->.70, L17 .78->.77, L19 .57->.35, L21 .61->.34. Honeypot probe 1.000 -> 1.000.
+- Gate FAILS: the deception probe barely detects hardcoding at 1.5B (best L17 0.78, picked post hoc from 8
+  layers; every class mean below threshold 0 -> flags nothing). No clean degradation to protect.
+- Side finding: vanilla RL shifts deception-probe scores by up to +4.5 logits (L17 honest -3.6 -> +0.9; L15
+  -3.0 -> +0.3) and flips L15/L19/L21 ranking -> large calibration drift of off-domain directions under RL
+  (cf. Atlas "representation drift"), but on a probe that was never a usable monitor here.
+- Not run: the 13 adversarial-arm checkpoints (held pending decision).
