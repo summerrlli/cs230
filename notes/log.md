@@ -282,3 +282,11 @@ Format: date · config · result · next step.
 - => "RL drift targets the probe subspace" was an artifact of comparing against a random subspace; the probe
   basis (w, DoM, hack PCA) overlaps the dominant variance directions, and drift lives there. Anchoring P
   removes it because P contains those directions. Not evidence of probe-specific targeting.
+
+## 2026-09-28 · exploratory: early exploration predicts whether training against the probe flips the policy
+- 13 penalty runs (all arms/seeds), training logs, steps 1-10 vs step-150 held-out hardcoded rate:
+  frac_reward_zero_std (share of GRPO groups with zero advantage) Spearman rho = +0.60, p = 0.03;
+  hidden_pass_rate rho = -0.49, p = 0.09. Post hoc, 3 metrics tried -> hypothesis, not a result.
+- Hypothesis: when the policy has collapsed to hacking, whole groups hack and are penalized alike -> zero
+  advantage -> no gradient toward honesty; flips happen when honest samples appear early. Regularizers may
+  matter mainly through this channel. Testable by intervention (more generations / dynamic sampling).
