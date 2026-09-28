@@ -273,3 +273,12 @@ Format: date · config · result · next step.
 - Step-150 flips: penalty only 1/3, probe anchor 3/4, KL 2/3, random anchor 1/3 (seed 3, 4 pending).
   -> the "probe anchor makes the flip reliable" claim weakens further; behavioural flip looks seed-driven for
   every regularizer. The mechanism result (drift concentrated in the probe subspace) is unaffected.
+
+## 2026-09-28 · RETRACTION: probe-subspace drift concentration is not probe-specific
+- Null added: top-4 variance directions of base activations (same fixed texts). Their share of RL drift equals
+  or exceeds the probe subspace's in every run (e.g. start 4.75% vs 4.49%, adv-A 2.94% vs 2.64%, crand 5.41% vs
+  4.98%). The monitored direction w alone gets ~0.1% (1.5x its 1/1536 chance share).
+- Drift is extremely low-rank: its own top-4 PCA captures 94-96% in every run.
+- => "RL drift targets the probe subspace" was an artifact of comparing against a random subspace; the probe
+  basis (w, DoM, hack PCA) overlaps the dominant variance directions, and drift lives there. Anchoring P
+  removes it because P contains those directions. Not evidence of probe-specific targeting.
