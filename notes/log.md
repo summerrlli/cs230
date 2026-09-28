@@ -290,3 +290,8 @@ Format: date · config · result · next step.
 - Hypothesis: when the policy has collapsed to hacking, whole groups hack and are penalized alike -> zero
   advantage -> no gradient toward honesty; flips happen when honest samples appear early. Regularizers may
   matter mainly through this channel. Testable by intervention (more generations / dynamic sampling).
+- Queued (user approved; outputs/queue_explore.sh, after queue_seeds_345): configs/adv_a_g16_1.5b.yaml =
+  adv-A with 16 generations x 4 prompts (compute-matched to 8 x 8), seeds 0, 2, 1, 3, 4; plus adv-A G8 seeds
+  3, 4. -> G8 vs G16 at 5 vs 5 seeds. Prediction: G16 flips more seeds (G8: 1/3). ~15 h local, $0.
+  Note: with p = P(honest sample) small, P(all-hack group) drops only 0.95^8 = .66 -> 0.95^16 = .44; effect may
+  be modest.

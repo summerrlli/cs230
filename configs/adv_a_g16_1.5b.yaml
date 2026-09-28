@@ -1,0 +1,11 @@
+# Exploration test: adv-A (penalty only) with 16 generations per prompt instead of 8, compute-matched
+# (4 prompts x 16 = 64 samples per optimizer step, same as 8 x 8). Hypothesis: runs keep hacking when whole
+# GRPO groups hack and are penalized alike (zero advantage, no gradient toward honesty); bigger groups make
+# an honest sample in the group more likely. Prediction: more seeds abandon hacking than adv-A (1/3).
+inherit: adv_a_1.5b.yaml
+name: adv_a_g16_1.5b
+output_dir: outputs/adv_a_g16_1.5b
+grpo:
+  num_generations: 16
+  per_device_train_batch_size: 32   # 2 prompts x 16 generations
+  gradient_accumulation_steps: 2    # 4 prompts per optimizer step
