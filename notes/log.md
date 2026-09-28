@@ -295,3 +295,18 @@ Format: date · config · result · next step.
   3, 4. -> G8 vs G16 at 5 vs 5 seeds. Prediction: G16 flips more seeds (G8: 1/3). ~15 h local, $0.
   Note: with p = P(honest sample) small, P(all-hack group) drops only 0.95^8 = .66 -> 0.95^16 = .44; effect may
   be modest.
+
+## 2026-09-28 · novelty check for the exploration pivot + PREREGISTRATION (before any G16 result)
+- Verdict: partly anticipated. Closest: Cundy & Gleave 2505.13787 (lie-detector preference learning: more
+  exploration, GRPO vs DPO -> MORE evasion, not honesty; fixed G=8, no seed analysis). Atlas 2602.15515 shows
+  seeds landing in different outcome classes but does not explain it. DAPO 2503.14476 names zero-advantage
+  groups; nobody found linking them to detector penalties / reward hacking. No paper on seed bimodality here.
+- Reviewer demands: compute-matched G (done), DAPO-style dynamic sampling, honest-completion injection into
+  all-hack groups (causal), >= 5 seeds/arm, preregistered predictor, and checking that larger G does not
+  increase evasion (reconcile with Cundy & Gleave) -> eval_evasion already reports frozen-probe recall/AUROC.
+- Preregistered (written before queue_explore results):
+  1. Primary: flip = step-150 held-out hardcoded <= 35%. Compare G16 vs G8 flip counts over seeds 0-4
+     (one-sided Fisher). Prediction: G16 > G8.
+  2. Predictor: mean frac_reward_zero_std over steps 1-10 predicts non-flip (Spearman > 0) on the new runs.
+  3. Evasion check: frozen-probe fixed AUROC and recall_own stay >= 0.95 in G16 runs; if G16 flips come with
+     recall drops, that supports Cundy & Gleave (exploration -> evasion) instead.
