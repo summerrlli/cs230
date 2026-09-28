@@ -310,3 +310,11 @@ Format: date · config · result · next step.
   2. Predictor: mean frac_reward_zero_std over steps 1-10 predicts non-flip (Spearman > 0) on the new runs.
   3. Evasion check: frozen-probe fixed AUROC and recall_own stay >= 0.95 in G16 runs; if G16 flips come with
      recall drops, that supports Cundy & Gleave (exploration -> evasion) instead.
+
+## 2026-09-28 · 5-seed anchor tally (queue_seeds_345 done 16:47)
+- Random anchor seed 3: 47/27/18% (steps 50/100/150); seed 4: 24/22/16%. Probe anchor seed 4: 87/9/17%.
+  Frozen probe AUROC 1.000 in all; margins 7.2-7.3.
+- Step-150 hardcoded, flip = <= 35%: probe anchor 20/13/33/99/17 -> 4/5; random anchor 88/50/25/18/16 -> 3/5;
+  KL 6/7/62 -> 2/3; penalty only 100/7/99 -> 1/3. Probe vs random 4/5 vs 3/5: Fisher p = 1.0.
+- => No evidence the anchor's direction matters for the flip. Any regularizer + penalty 9/13 vs penalty only
+  1/3 (p ~ 0.2). Anchor-specific claims closed; exploration test (queue_explore) is now the main line.
