@@ -249,3 +249,19 @@ Format: date · config · result · next step.
   -> KL 3 seeds, probe vs random anchor 5 vs 5. ~12 h local, $0.
 - Running: scripts/analyze_subspace_drift.py on all 15 checkpoints (share of activation drift in the probe
   subspace vs random, frozen-logit shifts, fresh-probe AUROC and cosine to the frozen probe).
+
+## 2026-09-28 · mechanism: where RL moves layer 13 (scripts/analyze_subspace_drift.py)
+- Fixed texts (156 base honest + 261 start hacks) through 15 models; delta = h_model - h_base, layer 13 mean.
+  Share of ||delta||^2 in the rank-4 probe subspace (chance 4/1536 = 0.26%):
+  unanchored runs (vanilla20, start, ctrl, adv-A x3, KL, random anchor x3): 2.6-5.9% (10-23x chance, 10/10 runs);
+  probe anchor x3 and anchor-only: 0.19-0.22% (at chance). Random-subspace share at chance in every run.
+- Total relative drift: unanchored 0.18-0.29; any lam=100 anchor 0.12-0.15 (random anchor too) -> generic shrink.
+  Random anchor cuts total drift but NOT the probe-subspace share (5-6%).
+- Frozen logit shift on hacks: ctrl -1.83, adv-A -2.64/-0.31/-1.27, KL -1.04; anchored -0.40 to -0.49;
+  random anchor -0.44 to -0.71.
+- Fresh probe refit per model: AUROC 1.000 everywhere; cosine to frozen probe base 0.72, anchored 0.70,
+  random anchor 0.69-0.70, unanchored hacking runs 0.59-0.63 -> no evidence anchoring is cosmetic (the hacking
+  signal does not rotate out of the anchored subspace); the rotation happens in unanchored runs.
+- Reading: RL drift at the probe layer is concentrated in the probe's own subspace (replicated in 10 runs);
+  the probe anchor removes exactly that component. KL flipped seed 0 without protecting the subspace (2.8%),
+  so protecting the subspace is not necessary for the behavioural flip (n=1).
