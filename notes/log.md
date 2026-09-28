@@ -244,3 +244,8 @@ Format: date · config · result · next step.
   -3.0 -> +0.3) and flips L15/L19/L21 ranking -> large calibration drift of off-domain directions under RL
   (cf. Atlas "representation drift"), but on a probe that was never a usable monitor here.
 - Not run: the 13 adversarial-arm checkpoints (held pending decision).
+- Queued (user approved; outputs/queue_seeds_345.sh, starts when the cs329x DPO queue is clear): KL + penalty
+  seeds 1, 2; probe anchor (adv-C) and random anchor (adv-crand) seeds 3, 4, each followed by eval_evasion.
+  -> KL 3 seeds, probe vs random anchor 5 vs 5. ~12 h local, $0.
+- Running: scripts/analyze_subspace_drift.py on all 15 checkpoints (share of activation drift in the probe
+  subspace vs random, frozen-logit shifts, fresh-probe AUROC and cosine to the frozen probe).
