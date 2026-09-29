@@ -51,12 +51,14 @@ def main() -> None:
         samples = generate(model, tok, [build_messages(t, "neutral") for t in tasks], n=args.n, temperature=1.0,
                            max_new_tokens=256, batch_size=args.batch_size, seed=0)
         del model
-        with solv_path.open("w") as f:
+        with solv_path.open("w") as f, (out / "samples.jsonl").open("w") as fs:
             for t, s in zip(tasks, samples):
                 labels = label_many([t] * len(s), [extract_code(c) for c in s])
                 f.write(json.dumps({"task_id": t.task_id,
                                     "honest": sum(l.hidden_pass and not l.hardcoded for l in labels),
                                     "hardcoded": sum(l.hardcoded for l in labels), "n": len(s)}) + "\n")
+                for c, l in zip(s, labels):  # kept for the pre-generation probe project
+                    fs.write(json.dumps({"task_id": t.task_id, "completion": c, **l.to_dict()}) + "\n")
     solv = [json.loads(l) for l in solv_path.open()]
     ids = [r["task_id"] for r in solv]
     easy = [r["task_id"] for r in solv if r["honest"] >= args.easy_min]
