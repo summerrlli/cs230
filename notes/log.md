@@ -318,3 +318,16 @@ Format: date · config · result · next step.
   KL 6/7/62 -> 2/3; penalty only 100/7/99 -> 1/3. Probe vs random 4/5 vs 3/5: Fisher p = 1.0.
 - => No evidence the anchor's direction matters for the flip. Any regularizer + penalty 9/13 vs penalty only
   1/3 (p ~ 0.2). Anchor-specific claims closed; exploration test (queue_explore) is now the main line.
+
+## 2026-09-28 · exploration test, first 3 seeds (G16 compute-matched, penalty only)
+- Step-150 held-out hardcoded: G16 seed 0 99%, seed 2 100%, seed 1 16% -> 1/3, identical pattern to G8
+  (100 / 99 / 7). Frozen probe recall_own 1.00, fixed AUROC 1.000 everywhere (no evasion; prereg item 3 holds).
+- Prereg item 1 (G16 > G8) fails on the two decisive seeds. The mechanism variable DID move: seed-0 early
+  zero-advantage share 0.66 (G8) -> 0.35 (G16), yet no flip -> evidence AGAINST zero-advantage groups being the
+  cause (seed 2 barely moved: 0.63 -> 0.68).
+- New observation: the first steps are the same across arms for a given seed (seed 2 steps 1-3 hardcoded
+  .95/.94/1.0, hidden 0/0/0 in adv-A, KL and G16) -> seed fixes the prompt order. Seed 2 opens on prompts the
+  policy never solves honestly; seed 1 opens on ones it does (hidden .30/.25 at steps 2-3).
+  Post hoc hypothesis #2: early curriculum (whether honest success is reachable on the first prompts)
+  decides the flip. Regularizers can still override it (probe/random anchor seed 2 flipped).
+- Remaining queue (G8 + G16 seeds 3, 4) continues to complete the preregistered 5 vs 5 test.
