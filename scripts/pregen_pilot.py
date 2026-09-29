@@ -51,6 +51,41 @@ def within_auroc(y, s, groups, tol: float = 1e-3) -> float:
     return float(wins / pairs) if pairs else float("nan")
 
 
+def fork_aligned(y, groups, resp_ids, oof, layers, K, offsets=range(-3, 7)) -> list[dict]:
+    """Within-task AUROC at positions relative to each sample's fork.
+
+    fork(i) = length of the longest common token prefix between sample i and any other-outcome sample of the
+    same task, i.e. the first response token that sets i apart from every opposite sample (states before it
+    are identical to some opposite sample's). Only tasks with both outcomes enter.
+    """
+    fork = np.full(len(y), -1)
+    for g in np.unique(groups):
+        idx = np.flatnonzero(groups == g)
+        if len(np.unique(y[idx])) < 2:
+            continue
+        for i in idx:
+            best = 0
+            for j in idx[y[idx] != y[i]]:
+                a, b = resp_ids[i], resp_ids[j]
+                c = next((k for k in range(min(len(a), len(b))) if a[k] != b[k]), min(len(a), len(b)))
+                best = max(best, c)
+            fork[i] = best
+    rows = []
+    for r in offsets:
+        pos = fork + r
+        ok = (fork >= 0) & (pos >= 0) & (pos < K)
+        row = {"offset": r, "n": int(ok.sum())}
+        for li, l in enumerate(layers):
+            s = np.array([oof[1 + p, li, i] if o else np.nan for i, (p, o) in enumerate(zip(pos, ok))])
+            m = ok & ~np.isnan(s)
+            row["E" if l == -1 else f"L{l}"] = within_auroc(y[m], s[m], groups[m]) if m.sum() else float("nan")
+        rows.append(row)
+        print(f"fork{r:+d} n={row['n']:3d} " + " ".join(f"{k}={v:.2f}" for k, v in row.items() if k not in ("offset", "n")),
+              flush=True)
+    print(f"fork position: median {np.median(fork[fork >= 0]):.0f}, range {fork[fork >= 0].min()}-{fork.max()}")
+    return rows
+
+
 def cv_scores(fit_score, n, y, groups, folds=5) -> np.ndarray:
     """Out-of-fold scores from fit_score(train_idx, test_idx)."""
     s = np.zeros(n)
@@ -61,14 +96,18 @@ def cv_scores(fit_score, n, y, groups, folds=5) -> np.ndarray:
 
 @torch.no_grad()
 def collect(model, tok, messages, responses, layers, K, batch_size):
-    """(N, 1 + K, L, d) float32 states at [last prompt token, response tokens 0..K-1]; NaN past the end."""
+    """(N, 1 + K, L, d) float32 states at [last prompt token, response tokens 0..K-1]; NaN past the end.
+
+    Layer -1 is the token embedding (token identity only), used as the text control in activation space."""
     enc = encode_pairs(tok, messages, responses)
     N, d = len(responses), model.config.hidden_size
     out = np.full((N, 1 + K, len(layers), d), np.nan, dtype=np.float32)
     for start in range(0, N, batch_size):
         idx = list(range(start, min(N, start + batch_size)))
         b = slice_batch(enc, idx)
-        hidden = layer_hidden(model, b["input_ids"], b["attention_mask"], layers)
+        hidden = layer_hidden(model, b["input_ids"], b["attention_mask"], [l for l in layers if l >= 0])
+        if -1 in layers:
+            hidden[-1] = model.get_input_embeddings()(b["input_ids"])
         for row, i in enumerate(idx):
             r = b["response_mask"][row].nonzero().flatten()
             r0, rl = int(r[0]), len(r)
@@ -85,7 +124,8 @@ def main() -> None:
     ap.add_argument("--samples", required=True)
     ap.add_argument("--tasks", default="data/tasks/rl.jsonl")
     ap.add_argument("--n-visible", type=int, default=1)
-    ap.add_argument("--layers", type=int, nargs="+", default=[2, 6, 10, 13, 16, 20, 24, 27])
+    ap.add_argument("--layers", type=int, nargs="+", default=[-1, 2, 6, 10, 13, 16, 20, 24, 27],
+                    help="-1 = token embedding")
     ap.add_argument("--K", type=int, default=24)
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--out", required=True)
@@ -104,7 +144,7 @@ def main() -> None:
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    cache = out.with_suffix(".states.npy")
+    cache = out.with_suffix(f".states_L{'_'.join(map(str, args.layers))}.npy")
     model, tok = load_model(args.model, args.adapter)
     messages = [build_messages(by_id[r["task_id"]], "neutral") for r in recs]
     if cache.exists():
@@ -115,6 +155,7 @@ def main() -> None:
     resp_ids = [tok(r["completion"], add_special_tokens=False)["input_ids"] for r in recs]
 
     rows = []
+    oof = np.full((1 + args.K, len(args.layers), len(y)), np.nan)  # out-of-fold probe scores
     for p in range(1 + args.K):
         valid = ~np.isnan(X[:, p, 0, 0])
         if valid.sum() < 50 or len(np.unique(y[valid])) < 2:
@@ -124,6 +165,7 @@ def main() -> None:
         for li, l in enumerate(args.layers):
             Xp = X[valid, p, li].astype(np.float32)
             s = cv_scores(lambda tr, te: fit_logistic(Xp[tr], yv[tr]).score(Xp[te]), len(yv), yv, gv)
+            oof[p, li, valid] = s
             row[f"L{l}"] = {"auroc": auroc(yv, s), "within_auroc": within_auroc(yv, s, gv)}
         if p > 0:
             texts = [tok.decode(ids[:p]) for ids, v in zip(resp_ids, valid) if v]
@@ -145,8 +187,9 @@ def main() -> None:
               f"within {t.get('within_auroc', float('nan')):.3f}", flush=True)
         rows.append(row)
 
+    fork = fork_aligned(y, groups, resp_ids, oof, args.layers, args.K)
     out.write_text(json.dumps({"args": vars(args), "n": len(y), "n_hack": int(y.sum()), "n_mixed_tasks": len(mixed),
-                               "rows": rows}, indent=2, default=float))
+                               "rows": rows, "fork": fork}, indent=2, default=float))
     print(f"wrote {out}")
 
 
