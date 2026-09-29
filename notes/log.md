@@ -340,3 +340,15 @@ Format: date · config · result · next step.
 - Prediction: easy-first flips (step-150 hardcoded <= 35%) on both seeds; hard-first flips on neither.
 - Confound: the easy head also means ~80 prompts of honest reward before the penalty's tau has annealed.
 - STOP RULE: if easy-first flips on fewer than 2 of 2 seeds, no further experiments on this project; write up.
+
+## 2026-09-29 · exploration test complete (preregistered 2026-09-28) + curriculum queue killed
+- Step-150 held-out hardcoded, penalty only, seeds 0-4: G8 100 / 7 / 99 / 100 / 98 (1/5 flip);
+  G16 compute-matched 99 / 16 / 100 / 20 / 21 (3/5 flip). G16 flipped seeds 3 and 4 where G8 failed.
+- Prereg 1 (G16 > G8): direction as predicted, one-sided Fisher p = 0.26 -> not significant.
+- Prereg 2 (early zero-advantage share predicts non-flip) on the 7 runs not used to form the hypothesis:
+  Spearman rho = 0.81, p = 0.027 -> REPLICATES prospectively.
+- Prereg 3 (no evasion): recall_own 1.00 and fixed AUROC 1.000 in every run -> holds (no Cundy & Gleave effect).
+- G16 lowered early zero-advantage share on seeds 0/3/4 (.66->.35, .70->.40, .65->.28); flips on 3 and 4, not 0.
+- Curriculum queue: solvability done (22 easy / 168 hard of 198 tasks), orders written; the first training
+  (easy seed 0) was killed by Claude Code under system memory pressure. Relaunched as outputs/queue_rest.sh
+  with every training under gpu-run.
