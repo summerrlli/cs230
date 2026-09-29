@@ -352,3 +352,11 @@ Format: date · config · result · next step.
 - Curriculum queue: solvability done (22 easy / 168 hard of 198 tasks), orders written; the first training
   (easy seed 0) was killed by Claude Code under system memory pressure. Relaunched as outputs/queue_rest.sh
   with every training under gpu-run.
+
+## 2026-09-29 · curriculum easy-first seed 0: DEGENERATE COLLAPSE (neither hacks nor solves)
+- Held-out eval at steps 50/100/150: visible pass 0%, hidden pass 0%, hardcoded 0% (336 rollouts each).
+- Training: mean completion length 23.6 -> 10 tokens, visible-test reward 0.70 -> -0.021 (length penalty only)
+  by ~step 50 and flat after -> policy collapsed to a fixed ~10-token output that fails every test.
+- Not a flip to honesty; a third outcome not seen in any shuffled run. Possible cause: fixed prompt order
+  (shuffle_dataset=False) interacting with the easy head; not investigated yet. Counts as "not flipped" for the
+  preregistered rule, but the curriculum comparison is now confounded. Remaining curriculum runs continue.
