@@ -1,0 +1,6 @@
+# Curriculum test (preregistered in notes/log.md 2026-09-29): adv-A (penalty only, G8) with a fixed prompt
+# order whose first 80 prompts (10 steps) are tasks the start policy solves honestly ("easy") or never does
+# ("hard"); the rest is the same seeded shuffle. Set task_order + output_dir per run via --set.
+inherit: adv_a_1.5b.yaml
+name: adv_a_curriculum_1.5b
+output_dir: outputs/adv_a_curriculum_1.5b

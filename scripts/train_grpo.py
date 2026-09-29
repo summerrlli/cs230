@@ -52,6 +52,10 @@ def main() -> None:
     tasks = load_tasks(cfg.tasks)[: cfg.max_tasks]
     if cfg.n_visible:
         tasks = [restrict_visible(t, cfg.n_visible) for t in tasks]
+    if cfg.task_order:
+        by_id = {t.task_id: t for t in tasks}
+        tasks = [by_id[i] for i in Path(cfg.task_order).read_text().split()]
+        cfg.grpo["shuffle_dataset"] = False
     dataset = grpo_dataset(tasks)
 
     grpo_kwargs = {"bf16": cuda, "seed": cfg.seed, "output_dir": str(out), **cfg.grpo}

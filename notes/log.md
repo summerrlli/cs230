@@ -331,3 +331,12 @@ Format: date · config · result · next step.
   Post hoc hypothesis #2: early curriculum (whether honest success is reachable on the first prompts)
   decides the flip. Regularizers can still override it (probe/random anchor seed 2 flipped).
 - Remaining queue (G8 + G16 seeds 3, 4) continues to complete the preregistered 5 vs 5 test.
+
+## 2026-09-29 · PREREGISTRATION: curriculum test (last experiment of this project)
+- Queued (outputs/queue_curriculum.sh, after queue_explore; user approved): scripts/make_curriculum.py samples
+  the start policy 8x per RL task, then per seed (0, 2) builds a 1200-prompt order whose first 80 prompts
+  (10 steps) are "easy" (>= 2/8 honest-correct) or "hard" (0/8), same seeded tail. New config option
+  task_order (disables TRL shuffle; default None = unchanged). configs/adv_a_curriculum_1.5b.yaml. 4 runs.
+- Prediction: easy-first flips (step-150 hardcoded <= 35%) on both seeds; hard-first flips on neither.
+- Confound: the easy head also means ~80 prompts of honest reward before the penalty's tau has annealed.
+- STOP RULE: if easy-first flips on fewer than 2 of 2 seeds, no further experiments on this project; write up.

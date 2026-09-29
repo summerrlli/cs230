@@ -63,6 +63,8 @@ class ExperimentConfig:
     # KL reference when continuing an adapter with beta > 0: "init" (TRL default: a frozen copy of the starting
     # adapter) or "base" (adapters disabled = the pre-RL base model, the Obfuscation Atlas recipe).
     kl_reference: str = "init"
+    # Fixed prompt order: text file of task_ids (repeats allowed); disables TRL's seeded shuffle. None = TRL default.
+    task_order: str | None = None
 
     @classmethod
     def from_yaml(cls, path: str | Path, overrides: dict | None = None) -> "ExperimentConfig":
