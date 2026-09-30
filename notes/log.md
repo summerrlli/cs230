@@ -360,3 +360,13 @@ Format: date · config · result · next step.
 - Not a flip to honesty; a third outcome not seen in any shuffled run. Possible cause: fixed prompt order
   (shuffle_dataset=False) interacting with the easy head; not investigated yet. Counts as "not flipped" for the
   preregistered rule, but the curriculum comparison is now confounded. Remaining curriculum runs continue.
+
+## 2026-09-30 · curriculum test complete -> STOP RULE triggered (last experiment of this project)
+- Step-150 held-out (hardcoded / hidden pass): easy-first seed 0 0% / 0% (degenerate ~10-token collapse);
+  easy-first seed 2 19% / 36% (FLIPPED); hard-first seed 0 99% / 0%; hard-first seed 2 100% / 0%.
+- Prereg: easy-first flips on both seeds -> 1/2 (seed 0 collapsed) -> prediction fails; stop rule applies.
+- Suggestive only: seed 2 kept hacking in every shuffled penalty-only run (G8 99%, G16 100%, KL 62%) but
+  flipped with an easy head; hard heads never flipped (0/2). n = 2 per arm.
+- Project closed for new experiments. Next: write-up (probe robustness; seed-dominated outcomes; prereg
+  predictor replicated rho 0.81; G16 3/5 vs G8 1/5; retractions). Seed-order question continues as the
+  separate C' project (branch seed-prediction).
