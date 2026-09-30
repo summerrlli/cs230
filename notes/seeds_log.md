@@ -14,3 +14,9 @@
 - If 1 passes and 2 fails: report; test other early predictors (early reward, entropy) as exploratory only.
 - Also record: hardcoding rate (3 visible tests make it harder but possible) so hacking does not masquerade
   as success.
+
+## 2026-09-30 · pilot progress (seeds 0-1 of 10)
+- Base 0.5B: held-out hidden pass greedy 44.0%, sampled 33.5%; hardcoded 0.4%.
+- Step 100: seed 0 greedy 58.3% / sampled 53.7%; seed 1 54.8% / 49.7% (hardcoded <= 0.9%).
+- Throughput: 45-112 s/step median; the MBPP+ hidden-test tracking (60 s timeout) causes long straggler steps.
+  Left unchanged mid-pilot so all seeds share code paths. Remaining seeds ~2-3 h each through the GPU lock.
